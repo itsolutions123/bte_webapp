@@ -29,7 +29,7 @@
             <div class="sub" id="metrics-sub">
                 <div class="sub-inner">
                     <div class="nav flex-column">
-                        <a href="/admin/home" class="{% if active_page == 'dashboard' %}active{% endif %}">Applicants</a>
+                        <a href="/admin/home" class="{% if active_page == 'dashboard' %}active{% endif %}">Hiring</a>
                         {% if request is defined and request.state.user is defined and request.state.user.role in ['SUPERADMIN', 'MANAGER'] %}
                         <a href="/admin/metrics/recruiters" class="{% if active_page == 'recruiters' %}active{% endif %}">Recruiters</a>
                         {% endif %}

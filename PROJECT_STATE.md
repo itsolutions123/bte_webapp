@@ -3241,3 +3241,9 @@ Open: Accounting Manager has no form with questions (likely why it is not open);
 - Applicant panel: progress line and Status button hidden; Pool and Fail buttons added; Endorsed tab removed.
 - OPEN: dashboard still shows Endorsed (and Passed in the tally); decide whether to remove.
 - DONE 2026-12-23: TEST job, form, application and resume file removed (manual SQL; the app cannot delete applicants).
+
+## 2026-12-23: end of session
+- Closed and cancelled MRFs can be reopened; leaving CLOSED clears closed_at.
+- Metrics menu item renamed to Hiring.
+- MRF form and PDF layout aligned with visible borders.
+- NEXT: minimum age check on the apply form; decide on Endorsed row and Passed column; reviewer name shows a dash on MRF.

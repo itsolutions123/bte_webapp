@@ -138,6 +138,22 @@
         #mrf-formprev-edit:not([hidden]) { display: inline-flex; align-items: center; }
         .mrf-pager .btn { border-radius: 0.75rem; }
     </style>
+    <style>
+        /* MRF paper: one three-column grid for every row, screen and PDF */
+        .mrf-paper-tbl > .mrf-paper-cell:not([style*="span 6"]) { grid-column: span 2 !important; }
+        .mrf-paper-tbl > .mrf-paper-cell:nth-child(3n+2):last-child:not([style*="span 6"]) { grid-column: span 4 !important; }
+        .mrf-paper-tbl > .mrf-paper-cell:nth-child(3n+1):last-child { grid-column: 1 / -1 !important; }
+    </style>
+    <style>
+        /* fill a short row before a full-width box; keep the status editor out of the PDF */
+        .mrf-paper-tbl > .mrf-paper-cell:nth-child(3n+2):has(+ [style*="span 6"]) { grid-column: span 4 !important; }
+        @media print { #mrf-decide-box, .mrf-paper-sec:has(textarea) { display: none !important; } }
+    </style>
+    <style>
+        /* real borders instead of a coloured grid gap, which printing drops */
+        .mrf-paper .mrf-paper-tbl { gap: 0; background: #fff; border: 0; border-top: 1px solid #555; border-left: 1px solid #555; }
+        .mrf-paper .mrf-paper-cell { border-right: 1px solid #555; border-bottom: 1px solid #555; }
+    </style>
 </head>
 <body>
     {% set active_page = 'mrf' %}
