@@ -17,7 +17,8 @@ from app.database import get_db
 from app.timeutil import to_app_tz, APP_TIMEZONE
 from app.html_clean import clean_rich_text
 from app.models import Application, Applicant, Candidate, User
-from app.routers.auth import get_current_user
+from app.routers.auth import get_current_user, require_roles
+from app.roles import ROLE_SUPERADMIN, ROLE_MANAGER
 from app.models import Brand, BusinessUnit, Job, StatusCount, Parameter, Parameter, Form, JobQuestion, Answer, Answer
 from app.schemas import (
     SidebarMetadataResponse, SidebarBrandItem, SidebarFormItem, SidebarFormItem, SidebarBusinessUnitItem,
@@ -203,7 +204,7 @@ def _slugify(name: str) -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")
     return slug or "form"
 
-@router.post("/brands", response_model=BrandResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/brands", response_model=BrandResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))])
 async def create_brand(payload: BrandCreateRequest, db: AsyncSession = Depends(get_db)):
     name = payload.name.strip()
     if not name:
@@ -234,7 +235,7 @@ async def create_brand(payload: BrandCreateRequest, db: AsyncSession = Depends(g
     return BrandResponse(id=brand.id, name=brand.name, slug=brand.slug)
 
 
-@router.post("/business-units", response_model=BusinessUnitResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/business-units", response_model=BusinessUnitResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))])
 async def create_business_unit(payload: BusinessUnitCreateRequest, db: AsyncSession = Depends(get_db)):
     # Mirrors create_brand (docs/API_CONTRACT.md, POST /api/v1/admin/business-units).
     name = payload.name.strip()
@@ -424,7 +425,7 @@ async def update_job(brand_id: uuid.UUID, job_id: uuid.UUID, payload: JobUpdateR
     )
 
 
-@router.post("/brands/{brand_id}/jobs/{job_id}/archive", response_model=JobResponse)
+@router.post("/brands/{brand_id}/jobs/{job_id}/archive", response_model=JobResponse, dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))])
 async def archive_job(brand_id: uuid.UUID, job_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
     brand = await db.get(Brand, brand_id)
     if brand is None:
@@ -460,7 +461,7 @@ async def archive_job(brand_id: uuid.UUID, job_id: uuid.UUID, db: AsyncSession =
     )
 
 
-@router.post("/brands/{brand_id}/archive", response_model=BrandArchiveResponse)
+@router.post("/brands/{brand_id}/archive", response_model=BrandArchiveResponse, dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))])
 async def archive_brand(brand_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
     brand = await db.get(Brand, brand_id)
     if brand is None:
@@ -491,7 +492,7 @@ async def archive_brand(brand_id: uuid.UUID, db: AsyncSession = Depends(get_db))
         jobs_archived=jobs_archived,
     )
 
-@router.delete("/brands/{brand_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/brands/{brand_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))])
 async def delete_brand(brand_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
     # docs/API_CONTRACT.md, DELETE /api/v1/admin/brands/{brand_id}. Check order: 422 (FastAPI), 404, 409, delete.
     brand = await db.get(Brand, brand_id)
@@ -507,7 +508,7 @@ async def delete_brand(brand_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
     await db.commit()
 
 
-@router.patch("/brands/{brand_id}", response_model=BrandResponse)
+@router.patch("/brands/{brand_id}", response_model=BrandResponse, dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))])
 async def rename_brand(brand_id: uuid.UUID, payload: BrandRenameRequest, db: AsyncSession = Depends(get_db)):
     # docs/API_CONTRACT.md, PATCH /api/v1/admin/brands/{brand_id}. Check order: 422, 404, 409 archived, 409 clash.
     name = payload.name.strip()
@@ -1190,7 +1191,7 @@ async def rename_form(form_id: str, payload: FormCreateRequest, db: AsyncSession
     return FormResponse(id=form.id, slug=form.slug, name=form.name)
 
 
-@router.post("/forms/{form_id}/archive", response_model=FormArchiveResponse)
+@router.post("/forms/{form_id}/archive", response_model=FormArchiveResponse, dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))])
 async def archive_form(form_id: str, db: AsyncSession = Depends(get_db)):
     try:
         form_uuid = uuid.UUID(form_id)

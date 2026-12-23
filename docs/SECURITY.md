@@ -23,7 +23,9 @@
 - **Output Sanitization:** Answers rendered in the admin dashboard must be strictly escaped by the Jinja2 template engine to prevent stored XSS.
 
 ## 4. PII & Retention Policy
-- **Access:** Only authenticated users with the Admin role may view applicant names, emails, phones, answers, and resumes.
+- **Access:** Only signed-in staff (SUPERADMIN, MANAGER, RECRUITER) may view applicant names, emails, phones, answers, and resumes.
+- **Role rules (decided 2026-12-23):** RECRUITER may create and edit jobs and forms. Brand and business unit changes, and archiving jobs or forms, are SUPERADMIN and MANAGER only (see API_CONTRACT.md, ATS Role Rules).
+- **Static files:** `app/static` is served without login, so backup copies must never be kept there.
 - **Consent Logging:** Submissions must record the timestamp of application and the `terms_version` accepted. 
 - **IP Logging:** Strictly no IP logging. IP addresses will not be stored in the database to minimize PII footprint.
 - **Retention / Deletion:** Governed by the Philippine Data Privacy Act of 2012 (RA 10173). Personal data (resumes, answers, applicant details) will be permanently purged after 1 year, as they are no longer necessary for the purpose of the specific hiring cycle. Applicants may exercise their right to erasure under RA 10173 to request earlier deletion.
