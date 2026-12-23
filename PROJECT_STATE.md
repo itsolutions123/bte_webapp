@@ -3178,3 +3178,9 @@ Next: F6b, the Export Report A4 preview printed by the browser, built from the l
 - Throwaway row C (1cb9699c) was found with no recruiter (the handover said it had one); cause unknown, left as is.
 - Test logins are saved on the server in ~/.bte_test_creds (outside the repo, mode 600); remove it when testing ends.
 - Noted, not changed: the comment above the Recruiters route in app/main.py still says SHELL only.
+
+## Recruiters export report tidy-up (2026-12-23)
+- Frontend only (app/templates/admin_recruiters.html): no backend, endpoint or migration change.
+- Removed the assignment chips from the top performer card and the ASSIGNMENTS column from the ranking table, for the same reason as the hero card; number columns now right-align from the third column. Removed the .rec-chip and .rec-x-chip style rules.
+- Checks: Jinja parse OK, node --check OK; user confirmed the preview and print preview in the browser (not observed by the assistant).
+- Still NOT tested: the export with an empty recruiter list and many-recruiter page breaks.
