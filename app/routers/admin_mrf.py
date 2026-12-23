@@ -464,6 +464,8 @@ async def update_mrf_request_status(
     req.decided_at = now
     if new_status == MRF_REQUEST_STATUS_CLOSED:
         req.closed_at = now
+    else:
+        req.closed_at = None
 
     first, last, form_name, rid, rfull, rfirst, rlast, remail = (
         await db.execute(
