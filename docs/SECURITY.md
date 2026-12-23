@@ -96,3 +96,9 @@
 - OAuth client is Internal. The server still checks the email domain, because the Workspace has more domains than the five allowed.
 - Server env: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`, `SECRET_KEY` (signs the pending cookie). Values in `.env` only, no fallback defaults.
 - Google tokens are not stored or logged.
+
+## Proxy Headers (2026-12-23)
+- The web container trusts `X-Forwarded-For` only from the nginx proxy at `10.0.10.250` (`--forwarded-allow-ips` in `docker-compose.yml`), so per-IP rate limits see the visitor's address. `--reload` was removed; code changes need `docker compose restart web`.
+- Verified: an outside (mobile data) request logged its public address; a fake `X-Forwarded-For` was ignored.
+- Open: LAN users opening the domain appear as `10.0.10.5` and share one limit. Port 8000 is still published on all interfaces.
+- This supersedes the earlier "Not reviewed" entry for proxy headers and `--reload`.
