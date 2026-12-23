@@ -100,7 +100,7 @@ async def logout(request: Request, db: AsyncSession = Depends(get_db)):
         key=MRF_SESSION_COOKIE_NAME,
         path="/",
         httponly=True,
-        secure=False,  # same as login: LAN HTTP, no TLS (SECURITY.md section 2)
+        secure=True,  # same as login: public HTTPS (SECURITY.md section 2)
         samesite="lax",
     )
     return response
