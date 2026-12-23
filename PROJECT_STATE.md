@@ -3240,4 +3240,4 @@ Open: Accounting Manager has no form with questions (likely why it is not open);
 - Onboarded sets HIRED; leaving Onboarded or moving back sets NEW.
 - Applicant panel: progress line and Status button hidden; Pool and Fail buttons added; Endorsed tab removed.
 - OPEN: dashboard still shows Endorsed (and Passed in the tally); decide whether to remove.
-- OPEN: TEST job, form, application and resume file still to be removed.
+- DONE 2026-12-23: TEST job, form, application and resume file removed (manual SQL; the app cannot delete applicants).
