@@ -3184,3 +3184,11 @@ Next: F6b, the Export Report A4 preview printed by the browser, built from the l
 - Removed the assignment chips from the top performer card and the ASSIGNMENTS column from the ranking table, for the same reason as the hero card; number columns now right-align from the third column. Removed the .rec-chip and .rec-x-chip style rules.
 - Checks: Jinja parse OK, node --check OK; user confirmed the preview and print preview in the browser (not observed by the assistant).
 - Still NOT tested: the export with an empty recruiter list and many-recruiter page breaks.
+
+## Public HTTPS, data purge, secure cookies (2026-12-23)
+- Work mode: bug fix (security) and documentation. No schema or endpoint change in the cookie fix.
+- mrf. and ats.bigtimeempire.com live over HTTPS; staging. NOT confirmed.
+- Data purged; only the SUPERADMIN account remains. Backups in ~/backups.
+- MRF sign-up domains: bigtimeempire.com, thesandwichguy.com, paresretiro.com, nutraprimecorp.com, sapporomilktea.com (commit e097df2).
+- Backend: both session cookies now secure=True. Admin cookie verified in the browser; portal cookie NOT verified.
+- Next: Google sign-in for the MRF portal (contract and security first).

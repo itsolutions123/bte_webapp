@@ -92,7 +92,7 @@ async def login(
         key=SESSION_COOKIE_NAME,
         value=session_id,
         httponly=True,
-        secure=False,  # dropped for now: LAN HTTP, no TLS (SECURITY.md section 2, decided 2026-10-30)
+        secure=True,  # public HTTPS (SECURITY.md section 2)
         samesite="lax",
         max_age=SESSION_DURATION_SECONDS,
         path="/",

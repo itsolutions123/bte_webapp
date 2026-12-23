@@ -214,7 +214,7 @@ async def login(
         key=MRF_SESSION_COOKIE_NAME,
         value=session_id,
         httponly=True,
-        secure=False,  # LAN HTTP, no TLS (same as the admin cookie, SECURITY.md section 2)
+        secure=True,  # public HTTPS (same as the admin cookie, SECURITY.md section 2)
         samesite="lax",
         max_age=MRF_SESSION_DURATION_SECONDS,
         path="/",
