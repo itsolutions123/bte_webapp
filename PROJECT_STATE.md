@@ -3228,3 +3228,9 @@ Open: Accounting Manager has no form with questions (likely why it is not open);
 - Applicants and Recruiters now share the search box and date button style.
 - Applicants date menu filters dashboard summary and tally by application date.
 - TODO: check the counts with a real test application (all time was zero when tested).
+
+## 2026-12-23: date filter verified, test application
+- Date filter verified (today vs previous day). The TODO above is done.
+- Apply from staging with a PDF resume works end to end (file size limit still unchecked).
+- OPEN: the apply form accepts an unrealistic age (6); needs a minimum age check.
+- OPEN: remove the TEST job, form, application and its uploaded file (it is an internal document, not a resume).
