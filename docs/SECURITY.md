@@ -102,3 +102,6 @@
 - Verified: an outside (mobile data) request logged its public address; a fake `X-Forwarded-For` was ignored.
 - Open: LAN users opening the domain appear as `10.0.10.5` and share one limit. Port 8000 is still published on all interfaces.
 - This supersedes the earlier "Not reviewed" entry for proxy headers and `--reload`.
+
+## Idle Timeout Deferred (2026-12-23, user)
+- The 10-minute admin idle timeout is NOT built and is skipped for now. An admin session ends at sign-out or the 8-hour hard cap. Every mention of a 10-minute idle timeout above is not in force.
