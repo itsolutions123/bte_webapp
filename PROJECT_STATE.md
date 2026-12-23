@@ -3170,3 +3170,11 @@ Next: F6b, the Export Report A4 preview printed by the browser, built from the l
 - NOT tested: the deep link with a wrong id and a 401 in the new tab; the hero at other data shapes (one recruiter only, a tie, a large number such as 100 or more points in the 5rem score); the empty state after the redesign was asked to be checked, result not reported; Firefox, Safari.
 - Hardcodes: REC_MRF_LINK_PARAM must equal MRF_REQ_DEEP_LINK_PARAM; REC_MRF_LINK_PATH repeats MRF_TAB_PATHS.submissions; REC_TEXT_HERO_LEAD_LABEL, REC_TEXT_M_OPEN_MRF; hero sizes and the divider colour rgba(255, 255, 255, 0.14) and the hover colour rgba(201, 148, 31, 0.08) are repeated values; the .rec-chip rule is now unused (about line 36).
 - Slips: three lines to anchor on were cut off at 200 characters in an earlier read and had to be re-read in full (known slip, caught before editing).
+
+## Recruiters page role access test (2026-12-23)
+- Audit only: no backend, frontend, endpoint or migration change. Code unchanged at 6656624.
+- Script run by the user: 25 PASS, 0 FAIL. MANAGER: page and the three GET endpoints 200, PUT recruiter-points 403. RECRUITER: page and all four endpoints 403. Signed out: page 302 to /login, endpoints 401. SUPERADMIN (control): GETs 200, PUT with an empty list 422. Points table unchanged.
+- Still NOT tested: the read-only Scoring Guideline modal for a MANAGER in the browser.
+- Throwaway row C (1cb9699c) was found with no recruiter (the handover said it had one); cause unknown, left as is.
+- Test logins are saved on the server in ~/.bte_test_creds (outside the repo, mode 600); remove it when testing ends.
+- Noted, not changed: the comment above the Recruiters route in app/main.py still says SHELL only.
