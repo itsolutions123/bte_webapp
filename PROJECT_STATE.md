@@ -3216,3 +3216,10 @@ Next: F6b, the Export Report A4 preview printed by the browser, built from the l
 - Seen by the user: phone layout on My Requests, Forms and the wizard; the panel working.
 - NOT tested: tablet, the signup page, another user's request (404), attachments in the panel.
 - Hardcodes: the stylesheet version tag is typed by hand in four templates; change it when mrf-portal.css changes.
+
+## 2026-12-23 Security review and staging careers
+
+Done: static backups moved out of app/static; brand, business unit and archive routes limited to SUPERADMIN/MANAGER; proxy headers trusted from nginx only; --reload removed; logout cookies Secure; LAN CORS removed; test credentials file deleted and SUPERADMIN password changed; staging careers page connected to the ATS.
+Code changes now need `docker compose restart web`; docker-compose.yml setting changes need `docker compose up -d --no-deps web`.
+Deferred: admin idle timeout. LAN setup dropped.
+Open: Accounting Manager has no form with questions (likely why it is not open); submit a test application; port 8000 published on all interfaces; office users share one rate limit (10.0.10.5); recruiters still see restricted buttons; brand page stays open after deletion.
