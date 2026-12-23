@@ -31,6 +31,8 @@ ALLOWED_EMAIL_DOMAINS = (
     "bigtimeempire.com",
     "thesandwichguy.com",
     "paresretiro.com",
+    "nutraprimecorp.com",
+    "sapporomilktea.com",
 )
 
 

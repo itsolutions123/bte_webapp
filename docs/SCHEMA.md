@@ -293,7 +293,7 @@ ADDED 2026-11-27 (migration 033, migrations/033_mrf_recruiter_points.sql, APPLIE
 ### Fixed lists (confirmed by user; one documented constant, app/mrf_lists.py, validated server-side)
 - Position: Head, OIC, Manager
 - Department: Accounting, Admin, Audit, BCC, Executive, Human Resources, Marketing, Operations, Procurement, Project Management, Research and Development, Sales, Repairs and Maintenance
-- Allowed email domains: bigtimeempire.com, thesandwichguy.com, paresretiro.com
+- Allowed email domains: bigtimeempire.com, thesandwichguy.com, paresretiro.com, nutraprimecorp.com, sapporomilktea.com
 
 ### Open (not answered, not built)
 - Answered 2026-11-10 (part 28, recorded in docs/API_CONTRACT.md): SUPERADMIN and MANAGER approve MRF accounts; the sidebar MRF item and the Users tab carry a badge that counts pending accounts only; the Users tab pending group is contracted (PROPOSED, not built).
