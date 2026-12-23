@@ -3223,3 +3223,8 @@ Done: static backups moved out of app/static; brand, business unit and archive r
 Code changes now need `docker compose restart web`; docker-compose.yml setting changes need `docker compose up -d --no-deps web`.
 Deferred: admin idle timeout. LAN setup dropped.
 Open: Accounting Manager has no form with questions (likely why it is not open); submit a test application; port 8000 published on all interfaces; office users share one rate limit (10.0.10.5); recruiters still see restricted buttons; brand page stays open after deletion.
+
+## 2026-12-23: date filter
+- Applicants and Recruiters now share the search box and date button style.
+- Applicants date menu filters dashboard summary and tally by application date.
+- TODO: check the counts with a real test application (all time was zero when tested).

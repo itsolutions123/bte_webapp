@@ -118,6 +118,53 @@
             #rec-print-root .rec-x-paper { max-width: none; border: 0; padding: 0; }
         }
     </style>
+    <style>
+        /* search and date controls, copied from admin.html */
+        .search-box, .date-pill {
+            --on-dark: #ffffff;
+            --on-dark-muted: rgba(255, 255, 255, 0.6);
+            --on-dark-soft: rgba(255, 255, 255, 0.08);
+            --ring-track: rgba(255, 255, 255, 0.12);
+            --radius-lg: 24px;
+        }
+        .search-box, .date-pill {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-light);
+            box-shadow: var(--soft-shadow);
+            color: var(--text-main);
+            border-radius: 12px;
+            font-family: inherit;
+        }
+        .search-box {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.55rem 1rem;
+            width: 250px;
+            color: var(--text-muted);
+        }
+        .search-box input {
+            border: 0;
+            outline: 0;
+            background: transparent;
+            width: 100%;
+            font-family: inherit;
+            font-size: 0.85rem;
+            color: var(--text-main);
+        }
+        .date-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.55rem 1rem;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+        .search-box { border-color: #ECE9E0; }
+        .search-box:focus-within { border-color: #C9A227; box-shadow: 0 0 0 0.2rem rgba(201, 162, 39, 0.2); color: #111; }
+        .date-pill { cursor: pointer; }
+        .d-flex:has(> .rec-datewrap) { gap: 0.5rem !important; }
+    </style>
 </head>
 <body>
     {% set active_page = 'recruiters' %}
@@ -129,9 +176,9 @@
                 <div class="rec-banner" id="rec-status" role="status" aria-live="polite">Loading recruiter performance...</div>
 
                 <div class="d-flex gap-3 flex-wrap">
-                    <label class="rec-pill"><span aria-hidden="true">&#9906;</span><input class="rec-search" id="rec-search" type="text" placeholder="Search recruiters" autocomplete="off" aria-label="Search recruiters"></label>
+                    <label class="search-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input id="rec-search" type="search" placeholder="Search recruiters" autocomplete="off" aria-label="Search recruiters"></label>
                     <div class="rec-datewrap">
-                        <button type="button" class="rec-pill" id="rec-date-btn" aria-haspopup="true" aria-expanded="false"><span id="rec-date-label"></span> &#9662;</button>
+                        <button type="button" class="date-pill" id="rec-date-btn" aria-haspopup="true" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><span id="rec-date-label"></span></button>
                         <div class="rec-menu" id="rec-date-menu" hidden></div>
                     </div>
                 </div>

@@ -13,6 +13,10 @@ from sqlalchemy import select, func, or_, literal, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import aliased
 
+from datetime import date
+from typing import Literal
+from sqlalchemy import and_
+from app.routers.admin_metrics import _resolve_metrics_period
 from app.database import get_db
 from app.timeutil import to_app_tz, APP_TIMEZONE
 from app.html_clean import clean_rich_text
@@ -139,21 +143,36 @@ async def get_sidebar_metadata(db: AsyncSession = Depends(get_db)):
 
     return SidebarMetadataResponse(brands=brand_items, forms=form_items, business_units=unit_items)
 
+def _applied_between(start, end):
+    conditions = []
+    if start is not None:
+        conditions.append(Application.created_at >= start)
+    if end is not None:
+        conditions.append(Application.created_at < end)
+    return conditions
+
 @router.get("/dashboard/summary", response_model=AdminSummaryResponse)
 async def get_dashboard_summary(
-    date_from: Optional[str] = Query(None), 
-    date_to: Optional[str] = Query(None), 
+    date_from: Optional[date] = Query(None),
+    date_to: Optional[date] = Query(None),
+    preset: Optional[Literal["today", "last_7_days", "last_30_days", "this_month"]] = Query(None),
     db: AsyncSession = Depends(get_db)
 ):
+    _, _, start, end = _resolve_metrics_period(preset, date_from, date_to)
     # Dashboard job filter (docs/API_CONTRACT.md): only non-archived, published jobs are counted.
     result = await db.execute(
         select(StatusCount.status, func.sum(StatusCount.count))
         .join(Job, Job.id == StatusCount.job_id)
         .where(Job.archived_at.is_(None), Job.is_active.is_(True))
         .group_by(StatusCount.status)
+    ) if start is None and end is None else await db.execute(
+        select(Application.status, func.count(Application.id))
+        .join(Job, Job.id == Application.job_id)
+        .where(Job.archived_at.is_(None), Job.is_active.is_(True), *_applied_between(start, end))
+        .group_by(Application.status)
     )
     rows = result.all()
-    
+
     totals = OverallTotals()
     total_processed = 0
     for status, count in rows:
@@ -168,22 +187,36 @@ async def get_dashboard_summary(
             if s != "NEW":
                 total_processed += count
     totals.total_processed = total_processed
-    
+
     return AdminSummaryResponse(overall_totals=totals, brand_summaries=[])
 
 @router.get("/dashboard/tally", response_model=AdminTallyResponse)
-async def get_dashboard_tally(brand_id: Optional[str] = Query(None), db: AsyncSession = Depends(get_db)):
-    query = select(Job.id, Job.title, StatusCount.status, StatusCount.count).outerjoin(
-        StatusCount, Job.id == StatusCount.job_id
-    )
+async def get_dashboard_tally(
+    brand_id: Optional[str] = Query(None),
+    date_from: Optional[date] = Query(None),
+    date_to: Optional[date] = Query(None),
+    preset: Optional[Literal["today", "last_7_days", "last_30_days", "this_month"]] = Query(None),
+    db: AsyncSession = Depends(get_db)
+):
+    _, _, start, end = _resolve_metrics_period(preset, date_from, date_to)
+    if start is None and end is None:
+        query = select(Job.id, Job.title, StatusCount.status, StatusCount.count).outerjoin(
+            StatusCount, Job.id == StatusCount.job_id
+        )
+    else:
+        query = (
+            select(Job.id, Job.title, Application.status, func.count(Application.id))
+            .outerjoin(Application, and_(Application.job_id == Job.id, *_applied_between(start, end)))
+            .group_by(Job.id, Job.title, Application.status)
+        )
     # Dashboard job filter (docs/API_CONTRACT.md): only non-archived, published jobs get a row.
     query = query.where(Job.archived_at.is_(None), Job.is_active.is_(True))
     if brand_id:
         query = query.where(Job.brand_id == brand_id)
-        
+
     result = await db.execute(query)
     rows = result.all()
-    
+
     job_dict = {}
     for job_id, title, status, count in rows:
         if job_id not in job_dict:
@@ -192,7 +225,7 @@ async def get_dashboard_tally(brand_id: Optional[str] = Query(None), db: AsyncSe
             s = status.upper()
             if hasattr(job_dict[job_id]["counts"], s):
                 setattr(job_dict[job_id]["counts"], s, count)
-                
+
     tally_items = [
         AdminTallyItem(job_id=jid, job_title=data["title"], counts=data["counts"])
         for jid, data in job_dict.items()
