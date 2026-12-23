@@ -1,16 +1,7 @@
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from app.routers import public
 
 app = FastAPI(title="BTE Careers API")
-
-# CORS: allow the local bte-website frontend to call the public API directly (local-only LAN test, 2026-10-15)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://10.0.10.37:8086"],
-    allow_methods=["GET"],
-    allow_headers=["*"],
-)
 
 # Mount Routers
 # Note: every /api/v1/admin/* router included below except auth requires a valid session (get_current_user, attached at the include; login/logout/me live in the auth router)
