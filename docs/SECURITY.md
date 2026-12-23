@@ -45,6 +45,7 @@
 - Existing gap, unchanged: the admin endpoints have no HR-auth check yet (see section 2).
 
 ## 7. MRF Portal Sign-up (`POST /api/v1/mrf/signup`) (IMPLEMENTED and VERIFIED LIVE by curl 2026-11-10; page wired and confirmed in the browser)
+**SUPERSEDED 2026-12-23 by section 12 (portal is Google sign-in only).**
 - **Pending accounts only:** sign-up creates an `mrf_users` row with status `pending` and no session. The account cannot do anything until an admin approves it (approval and portal login are built; a pending account that logs in with the correct password gets 403, no cookie and no session row, seen by curl in part 38, status and headers only).
 - **Server-side enforcement:** the allowed email domains, the Department and Position lists (app/mrf_lists.py), the password rules and the length limits are checked on the server. The page's own checks are for convenience only. Seen live: wrong domain, bad department, bad position, weak password, empty field and a 101-character name were all rejected with 422.
 - **Duplicate email (409):** the endpoint answers `Email already registered`, which reveals which emails are registered. Accepted trade-off, decided by the user 2026-11-10. The email is trimmed and lowercased before the check (seen live with a padded, uppercase copy).
@@ -61,6 +62,7 @@
 - **NOT verified:** that an MRF portal session can never satisfy this endpoint and an admin session can never satisfy a portal endpoint (portal login and sessions are built, but the guard that reads the portal cookie is not, so the cross-cookie tests wait for it), and a non-zero count.
 
 ## 9. MRF Portal Login (`POST /api/v1/mrf/login`) (IMPLEMENTED 2026-11-11, code commit 04d2ef5; TESTED by curl, status and headers only)
+**SUPERSEDED 2026-12-23 by section 12 (portal is Google sign-in only).**
 - **Session:** a successful login writes one `mrf_sessions` row with a random id (`secrets.token_urlsafe(32)`) and sets the cookie `mrf_session_id`: HttpOnly, SameSite=Lax, Path `/`, Max-Age 28800 (8 hours), Secure on since 2026-12-23 (not yet verified for this cookie). Seen by curl before that change: the cookie attributes, content-length 0, `Cache-Control: no-store`, and one session row with a lifetime of 08:00:00 and `last_active_at` equal to `created_at`.
 - **Lifetime:** a fixed 8-hour hard cap (`expires_at`, never extended). There is NO idle timeout by decision. Expired rows are never deleted yet (cleanup is NOT decided).
 - **Generic failure:** a wrong password and an unknown email return the same 401 with the same message. Seen by curl: both gave 401 with content-length 39 and no cookie. The response body text was NOT seen. The code runs a dummy bcrypt verify for an unknown email to keep the timing close; that timing was NOT measured.
@@ -86,3 +88,9 @@
 - **Purge:** applicants, jobs, forms, MRF requests, portal accounts, 10 staff accounts, uploads and the old MRF backup table were removed. Kept: brands, business units, MRF forms and questions, recruiter points.
 - **Purge backups:** in `~/backups` on the host; they hold applicant data. Removal date NOT decided (suggested: 30 days).
 - **Not reviewed:** proxy headers (so per-IP rate limits may not see the real client IP), `uvicorn --reload`, password strength, the port 80 trade-off.
+
+## 12. MRF Google Sign-in (DECIDED and IMPLEMENTED 2026-12-23)
+- Portal is Google only. Admin approval stays. Admin logins unchanged.
+- OAuth client is Internal. The server still checks the email domain, because the Workspace has more domains than the five allowed.
+- Server env: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`, `SECRET_KEY` (signs the pending cookie). Values in `.env` only, no fallback defaults.
+- Google tokens are not stored or logged.

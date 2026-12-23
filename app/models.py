@@ -204,7 +204,8 @@ class MrfUser(Base):
     first_name = Column(String(100), nullable=False)
     last_name = Column(String(100), nullable=False)
     email = Column(String, nullable=False)
-    password_hash = Column(String, nullable=False)
+    password_hash = Column(String, nullable=True)
+    google_sub = Column(String, nullable=True)
     position = Column(String, nullable=False)
     department = Column(String, nullable=False)
     status = Column(String, nullable=False, default="pending", server_default="pending")
@@ -214,6 +215,7 @@ class MrfUser(Base):
 
     __table_args__ = (
         Index("idx_mrf_users_email", "email", unique=True),
+        Index("idx_mrf_users_google_sub", "google_sub", unique=True),
         Index("idx_mrf_users_status", "status"),
     )
 

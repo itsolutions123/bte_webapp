@@ -32,6 +32,8 @@ app.include_router(admin_metrics.router, prefix="/api/v1/admin", tags=["Admin Me
 # MRF portal API: its own prefix, NO get_current_user (sign-up is public; the portal never uses the admin session).
 from app.routers import mrf
 app.include_router(mrf.router, prefix="/api/v1/mrf", tags=["MRF"])
+from app.routers import mrf_google
+app.include_router(mrf_google.router, prefix="/api/v1/mrf", tags=["MRF"])
 
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
@@ -191,12 +193,15 @@ async def serve_mrf_requests_page(request: Request):
 
 @app.get("/mrf/signup", include_in_schema=False)
 async def serve_mrf_signup_page(request: Request):
-    # MRF portal sign-up, SHELL only (section 8): static page, no session check and no submit wiring yet.
-    # Position and Department options come from app/mrf_lists.py (single source of truth).
+    # Profile step after Google sign-in; needs the signed pending cookie.
+    pending = mrf_google.unsign("pending", request.cookies.get(mrf_google.PENDING_COOKIE))
+    if not pending:
+        return RedirectResponse(url="/mrf/login", status_code=302, headers=NO_STORE)
     return templates.TemplateResponse(
         request=request,
         name="mrf/signup.html",
-        context={"departments": DEPARTMENTS, "positions": POSITIONS},
+        context={"departments": DEPARTMENTS, "positions": POSITIONS, "email": pending["email"],
+                 "first_name": pending["first_name"], "last_name": pending["last_name"]},
         headers=NO_STORE,
     )
 

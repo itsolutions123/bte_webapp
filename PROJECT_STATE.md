@@ -3192,3 +3192,10 @@ Next: F6b, the Export Report A4 preview printed by the browser, built from the l
 - MRF sign-up domains: bigtimeempire.com, thesandwichguy.com, paresretiro.com, nutraprimecorp.com, sapporomilktea.com (commit e097df2).
 - Backend: both session cookies now secure=True. Admin cookie verified in the browser; portal cookie NOT verified.
 - Next: Google sign-in for the MRF portal (contract and security first).
+
+## MRF portal Google sign-in (2026-12-23)
+- Work mode: feature wiring (backend, pages, migration 034). Admin login unchanged.
+- Portal is Google only; admin approval stays; password login and password sign-up removed.
+- Verified by the user in the browser: new sign-up, pending notice, approval, sign-in, logout, new login layout.
+- NOT tested: refused domain, failed sign-in messages, rate limits, the other four domains, phone layout.
+- Hardcodes: Google URLs, limits and cookie lifetimes are named constants in app/routers/mrf_google.py.

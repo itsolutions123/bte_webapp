@@ -299,3 +299,7 @@ ADDED 2026-11-27 (migration 033, migrations/033_mrf_recruiter_points.sql, APPLIE
 - Answered 2026-11-10 (part 28, recorded in docs/API_CONTRACT.md): SUPERADMIN and MANAGER approve MRF accounts; the sidebar MRF item and the Users tab carry a badge that counts pending accounts only; the Users tab pending group is contracted (PROPOSED, not built).
 - DECIDED 2026-11-17 (user, part 64): SUPERADMIN and MANAGER change request status (they count as HR for MRF) through POST /api/v1/admin/mrf/requests/{request_id}/decision (REPLACED 2026-11-27 by PATCH /api/v1/admin/mrf/requests/{request_id}/status with four statuses, see the mrf_requests section; the rule that follows is the original and is history); transitions are Pending to Approved or Rejected, once, final; the Assignment column is mrf_requests.assignment, copied from the form at submit.
 - Still open: admin-created accounts pre-approved or not.
+
+## Migration 034: MRF Google sign-in (APPLIED 2026-12-23, confirmed with \d mrf_users)
+- `mrf_users.password_hash`: NOT NULL dropped. Column and data kept.
+- `mrf_users.google_sub`: new, String, nullable, unique index `idx_mrf_users_google_sub`.

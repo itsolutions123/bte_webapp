@@ -16,26 +16,22 @@
         </div>
     </div>
     <div class="mrf-auth-card">
-        <h1 id="mrf-signup-title">Create an account</h1>
-        <p id="mrf-signup-lead" class="mrf-lead">Sign up to submit and track your requests.</p>
+        <h1 id="mrf-signup-title">Complete your profile</h1>
+        <p id="mrf-signup-lead" class="mrf-lead">Confirm your details to request access.</p>
         <!-- Message area for validation and server error messages (filled with textContent). Hidden until needed. -->
         <div id="mrf-signup-message" class="mrf-alert" hidden></div>
         <form id="mrf-signup-form" novalidate>
             <div class="mrf-field">
                 <label for="mrf-first-name">First name</label>
-                <input id="mrf-first-name" type="text" placeholder="First name" autocomplete="given-name">
+                <input id="mrf-first-name" type="text" placeholder="First name" value="{{ first_name }}" autocomplete="given-name">
             </div>
             <div class="mrf-field">
                 <label for="mrf-last-name">Last name</label>
-                <input id="mrf-last-name" type="text" placeholder="Last name" autocomplete="family-name">
+                <input id="mrf-last-name" type="text" placeholder="Last name" value="{{ last_name }}" autocomplete="family-name">
             </div>
             <div class="mrf-field">
                 <label for="mrf-email">Email</label>
-                <input id="mrf-email" type="email" placeholder="Email address" autocomplete="username">
-            </div>
-            <div class="mrf-field">
-                <label for="mrf-password">Password</label>
-                <input id="mrf-password" type="password" placeholder="Password" autocomplete="new-password">
+                <input id="mrf-email" type="email" value="{{ email }}" readonly>
             </div>
             <div class="mrf-field">
                 <label for="mrf-department">Department</label>
@@ -57,24 +53,23 @@
             </div>
             <div class="mrf-actions">
                 <button type="button" id="mrf-signup-cancel" class="mrf-btn">Cancel</button>
-                <button type="submit" id="mrf-signup-submit" class="mrf-btn mrf-btn-primary">Create account</button>
+                <button type="submit" id="mrf-signup-submit" class="mrf-btn mrf-btn-primary">Submit for approval</button>
             </div>
         </form>
-        <p class="mrf-alt">Already have an account? <a href="/mrf/login">Log in</a></p>
+        <p class="mrf-alt">Wrong account? <a href="/api/v1/mrf/google/start">Use a different one</a></p>
     </div>
     <div class="mrf-foot">Bigtime Empire Corporation &middot; Internal use only</div>
     <script>
     (function () {
         var SUCCESS_TITLE = "Sign-up Successful!";
-        var SUCCESS_TEXT = "Your account is pending admin approval. You'll be able to log in once your account has been approved and activated.";
+        var SUCCESS_TEXT = "Your account is pending admin approval. Once it is approved, sign in with Google.";
         var form = document.getElementById("mrf-signup-form");
         var message = document.getElementById("mrf-signup-message");
         var title = document.getElementById("mrf-signup-title");
         var lead = document.getElementById("mrf-signup-lead");
         var submit = document.getElementById("mrf-signup-submit");
-        var password = document.getElementById("mrf-password");
 
-        var FIELD_IDS = ["mrf-first-name", "mrf-last-name", "mrf-email", "mrf-password", "mrf-department", "mrf-position"];
+        var FIELD_IDS = ["mrf-first-name", "mrf-last-name", "mrf-department", "mrf-position"];
         function clearField(el) {
             el.classList.remove("mrf-invalid");
             el.removeAttribute("aria-invalid");
@@ -83,10 +78,9 @@
             FIELD_IDS.forEach(function (id) { clearField(document.getElementById(id)); });
         }
         function fieldsForMessage(text) {
-            if (text === "Email already registered" || text === "email domain is not allowed" || text === "email is not valid") { return ["mrf-email"]; }
+            if (text === "Email already registered") { return ["mrf-email"]; }
             if (text === "department is not allowed") { return ["mrf-department"]; }
             if (text === "position is not allowed") { return ["mrf-position"]; }
-            if (text.indexOf("New password must") === 0) { return ["mrf-password"]; }
             if (text.indexOf("first_name and last_name must") === 0) { return ["mrf-first-name", "mrf-last-name"]; }
             return [];
         }
@@ -118,16 +112,12 @@
             var body = {
                 first_name: document.getElementById("mrf-first-name").value.trim(),
                 last_name: document.getElementById("mrf-last-name").value.trim(),
-                email: document.getElementById("mrf-email").value.trim(),
-                password: password.value,
                 department: document.getElementById("mrf-department").value,
                 position: document.getElementById("mrf-position").value
             };
             var missing = [];
             if (!body.first_name) { missing.push("mrf-first-name"); }
             if (!body.last_name) { missing.push("mrf-last-name"); }
-            if (!body.email) { missing.push("mrf-email"); }
-            if (!body.password) { missing.push("mrf-password"); }
             if (!body.department) { missing.push("mrf-department"); }
             if (!body.position) { missing.push("mrf-position"); }
             if (missing.length) {
@@ -156,7 +146,6 @@
             } catch (networkError) {
                 showMessage("Could not reach the server. Please try again.");
             } finally {
-                password.value = "";
                 submit.disabled = false;
             }
         });

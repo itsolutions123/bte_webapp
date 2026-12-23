@@ -424,16 +424,8 @@ class UserListResponse(BaseModel):
 class MrfSignupRequest(BaseModel):
     first_name: str
     last_name: str
-    email: str
-    password: str
     department: str
     position: str
-
-
-# MRF portal login (docs/API_CONTRACT.md, POST /api/v1/mrf/login, DECIDED part 37): plain strings, no length caps.
-class MrfLoginRequest(BaseModel):
-    email: str
-    password: str
 
 
 # MRF admin Users list (docs/API_CONTRACT.md, GET /api/v1/admin/mrf/users). Fields as contracted; never password data.
