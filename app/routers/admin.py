@@ -739,6 +739,28 @@ async def get_application_detail(
 APPLICATION_STATUS_VALUES = ("NEW", "POOLING", "ENDORSED", "HIRED", "FAILED")
 
 
+async def _set_application_status(db, application, new_status):
+    # Sets the status and moves the status_counts counter (rule 18.3). The caller commits.
+    old_status = application.status
+    if old_status == new_status:
+        return
+    application.status = new_status
+    application.is_manual_override = True
+    application.overridden_at = datetime.now(timezone.utc)
+    for status_key, step in ((old_status, -1), (new_status, 1)):
+        if not status_key:
+            continue
+        row = await db.scalar(
+            select(StatusCount)
+            .where(StatusCount.job_id == application.job_id, StatusCount.status == status_key)
+            .with_for_update()
+        )
+        if row:
+            row.count = max(0, row.count + step)
+        elif step > 0:
+            db.add(StatusCount(job_id=application.job_id, status=status_key, count=1))
+
+
 @router.patch("/applications/{application_id}/status")
 async def update_application_status(
     application_id: uuid.UUID,
@@ -764,29 +786,7 @@ async def update_application_status(
         return {"message": "Status updated", "new_status": new_status}
 
     try:
-        application.status = new_status
-        application.is_manual_override = True
-        application.overridden_at = datetime.now(timezone.utc)
-
-        if old_status:
-            old_count = await db.scalar(
-                select(StatusCount)
-                .where(StatusCount.job_id == application.job_id, StatusCount.status == old_status)
-                .with_for_update()
-            )
-            if old_count and old_count.count > 0:
-                old_count.count -= 1
-
-        new_count = await db.scalar(
-            select(StatusCount)
-            .where(StatusCount.job_id == application.job_id, StatusCount.status == new_status)
-            .with_for_update()
-        )
-        if new_count:
-            new_count.count += 1
-        else:
-            db.add(StatusCount(job_id=application.job_id, status=new_status, count=1))
-
+        await _set_application_status(db, application, new_status)
         await db.commit()
     except Exception:
         await db.rollback()
@@ -1002,6 +1002,17 @@ async def list_candidate_assignees(
 
 
 # docs/API_CONTRACT.md, PATCH /api/v1/admin/candidates/{candidate_id} (stage and/or assignee).
+@router.delete("/candidates/{candidate_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_candidate(candidate_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    candidate = await db.scalar(select(Candidate).where(Candidate.id == candidate_id))
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="candidate not found")
+    application = await db.get(Application, candidate.application_id, with_for_update=True)
+    if application.status == "HIRED":
+        await _set_application_status(db, application, "NEW")
+    await db.delete(candidate)
+    await db.commit()
+
 @router.patch("/candidates/{candidate_id}", response_model=AdminCandidateListItem)
 async def update_candidate_stage(
     candidate_id: uuid.UUID,
@@ -1030,9 +1041,12 @@ async def update_candidate_stage(
             raise HTTPException(status_code=422, detail="assigned_to_id must be an active user")
 
     # A field equal to the stored value changes nothing. Only a real stage change touches stage_changed_at; an
-    # assignee-only change leaves it alone. applications.status is never touched. One commit for both fields.
+    # assignee-only change leaves it alone. Only moving into or out of onboarded changes applications.status. One commit.
     changed = False
     if "stage" in sent and candidate.stage != body.stage:
+        if "onboarded" in (candidate.stage, body.stage):
+            application = await db.get(Application, candidate.application_id, with_for_update=True)
+            await _set_application_status(db, application, "HIRED" if body.stage == "onboarded" else "NEW")
         candidate.stage = body.stage
         candidate.stage_changed_at = func.now()
         changed = True

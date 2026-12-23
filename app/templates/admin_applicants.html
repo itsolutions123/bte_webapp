@@ -416,6 +416,13 @@
         .detail-resume-frame[hidden], .detail-resume-empty[hidden] { display: none; }
         @media (max-width: 991.98px) { .detail-card-resume { position: static; } .detail-resume-frame { height: 60vh; } }
     </style>
+    <style>
+        /* applicant panel actions after the Status button was removed */
+        div:has(> #applicant-detail-status-btn) { display: none !important; }
+        #applicant-detail-move-candidate { flex: 1 1 auto !important; }
+        #applicant-pool-btn, #applicant-fail-btn { flex: 0 0 auto !important; width: auto !important; min-width: 5rem; border-radius: 12px; font-size: 0.875rem; }
+        #applicant-detail-move-candidate:not(:disabled) { background: #111; border-color: #111; color: #C9A227; }
+    </style>
 </head>
 <body>
     {% set active_page = 'applicants' %}
@@ -479,7 +486,7 @@
                  stepper reflects the real applications.status (NEW/POOLING/ENDORSED/HIRED). FAILED is not a
                  stepper node -- shown as a separate pill below the stepper, matching the dashboard's Pipeline
                  flow card where Failed sits outside the flow list. -->
-            <div class="detail-stepper" aria-hidden="true" id="applicant-detail-stepper">
+            <div class="detail-stepper d-none" aria-hidden="true" id="applicant-detail-stepper">
                 <div class="detail-step" data-status="NEW">
                     <span class="detail-step-line"></span>
                     <span class="detail-step-dot"></span>
@@ -504,7 +511,7 @@
             <span class="applicant-status d-none" id="applicant-detail-failed-pill" style="color:#b42318;background-color:rgba(180,35,24,.12);margin-top:0.6rem;display:inline-block;">Failed</span>
             <div class="detail-actions">
                 <div class="dropdown flex-grow-1">
-                    <button type="button" class="btn btn-dark fw-bold dropdown-toggle w-100" id="applicant-detail-status-btn" data-bs-toggle="dropdown" aria-expanded="false" disabled>
+                    <button type="button" class="btn btn-dark fw-bold dropdown-toggle w-100 d-none" id="applicant-detail-status-btn" data-bs-toggle="dropdown" aria-expanded="false" disabled>
                         Status: <span id="applicant-detail-status-label">&mdash;</span>
                     </button>
                     <ul class="dropdown-menu" id="applicant-detail-status-menu">
@@ -517,6 +524,8 @@
                     </ul>
                 </div>
                 <button type="button" class="btn btn-outline-dark fw-bold btn-move-candidate" id="applicant-detail-move-candidate" disabled>Move to Candidate</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" id="applicant-pool-btn" disabled>Pool</button>
+                <button type="button" class="btn btn-outline-danger btn-sm fw-bold" id="applicant-fail-btn" disabled>Fail</button>
                 <div class="dropdown">
                     <button type="button" class="btn btn-outline-dark fw-bold" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions">&hellip;</button>
                     <ul class="dropdown-menu dropdown-menu-end">
@@ -617,7 +626,7 @@
         let applicantsStatus = '';
         let applicantsCounts = null;
         // E3: tab keys and labels must match APPLICATION_STATUS_VALUES in app/routers/admin.py ('' means All, counted under ALL).
-        const APPLICANT_TABS = [['', 'All'], ['NEW', 'New'], ['POOLING', 'Pooling'], ['ENDORSED', 'Endorsed'], ['HIRED', 'Hired'], ['FAILED', 'Failed']];
+        const APPLICANT_TABS = [['', 'All'], ['NEW', 'New'], ['POOLING', 'Pooling'], ['HIRED', 'Hired'], ['FAILED', 'Failed']];
         function renderApplicantTabs() {
             const box = document.getElementById('applicants-tabs');
             box.textContent = '';
@@ -1061,6 +1070,26 @@
 
         // docs/API_CONTRACT.md: POST /api/v1/admin/applications/{application_id}/candidate and the candidate field of GET /applications/{application_id}.
         const moveCandBtnEl = document.getElementById('applicant-detail-move-candidate');
+        (function () {
+            const label = document.getElementById('applicant-detail-status-label');
+            const pairs = [['applicant-pool-btn', 'POOLING', 'Pooling', 'Pool', 'Unpool'],
+                           ['applicant-fail-btn', 'FAILED', 'Failed', 'Fail', 'Unfail']];
+            function sync() {
+                pairs.forEach(function (p) {
+                    const b = document.getElementById(p[0]);
+                    b.disabled = statusBtnEl.disabled;
+                    b.textContent = label.textContent.trim() === p[2] ? p[4] : p[3];
+                });
+            }
+            pairs.forEach(function (p) {
+                document.getElementById(p[0]).addEventListener('click', function () {
+                    const target = label.textContent.trim() === p[2] ? 'NEW' : p[1];
+                    statusMenuEl.querySelector('[data-status="' + target + '"]').click();
+                });
+            });
+            new MutationObserver(sync).observe(statusBtnEl, { attributes: true, childList: true, subtree: true, characterData: true });
+            sync();
+        })();
         const MOVE_CAND_TEXT = 'Move to Candidate';
         const MOVED_CAND_TEXT = 'Moved to Candidates';
 

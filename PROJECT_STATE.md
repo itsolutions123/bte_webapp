@@ -3234,3 +3234,10 @@ Open: Accounting Manager has no form with questions (likely why it is not open);
 - Apply from staging with a PDF resume works end to end (file size limit still unchecked).
 - OPEN: the apply form accepts an unrealistic age (6); needs a minimum age check.
 - OPEN: remove the TEST job, form, application and its uploaded file (it is an internal document, not a resume).
+
+## 2026-12-23: candidates board drives Hired
+- Candidate panel: 'Move back as applicant?' button with a modal (DELETE candidate).
+- Onboarded sets HIRED; leaving Onboarded or moving back sets NEW.
+- Applicant panel: progress line and Status button hidden; Pool and Fail buttons added; Endorsed tab removed.
+- OPEN: dashboard still shows Endorsed (and Passed in the tally); decide whether to remove.
+- OPEN: TEST job, form, application and resume file still to be removed.

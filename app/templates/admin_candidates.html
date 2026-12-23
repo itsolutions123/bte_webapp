@@ -444,6 +444,7 @@
                 <div class="flex-grow-1">
                     <span class="detail-name" id="cand-panel-name"></span>
                     <div class="detail-subline" id="cand-panel-subline"></div>
+                    <div><button type="button" class="btn btn-dark btn-sm fw-bold mt-2 px-3" style="color:#C9A227" id="cand-back-btn">Move back as applicant?</button></div>
                 </div>
                 <button type="button" class="detail-close" id="cand-panel-close" aria-label="Close">&times;</button>
             </div>
@@ -710,6 +711,43 @@
                     showPanelMsg('Could not change the stage: ' + err.message);
                 });
         }
+        var backDialog = document.createElement('dialog');
+        backDialog.className = 'border-0 rounded-4 shadow p-4';
+        backDialog.style.maxWidth = '24rem';
+        backDialog.setAttribute('aria-labelledby', 'cand-back-title');
+        backDialog.innerHTML = '<h5 class="fw-bold mb-2" id="cand-back-title">Move back as applicant?</h5>'
+            + '<p class="text-muted small mb-2" id="cand-back-text"></p>'
+            + '<p class="text-danger small mb-2" id="cand-back-error" role="alert"></p>'
+            + '<div class="d-flex justify-content-end gap-2">'
+            + '<button type="button" class="btn btn-outline-secondary" id="cand-back-cancel">Cancel</button>'
+            + '<button type="button" class="btn btn-dark fw-bold" style="color:#C9A227" id="cand-back-ok">Move back</button></div>';
+        document.body.appendChild(backDialog);
+        var backOk = backDialog.querySelector('#cand-back-ok');
+        var backError = backDialog.querySelector('#cand-back-error');
+        var backId = null;
+        backDialog.addEventListener('keydown', function (e) { e.stopPropagation(); });
+        backDialog.addEventListener('click', function (e) { e.stopPropagation(); });
+        backDialog.querySelector('#cand-back-cancel').addEventListener('click', function () { backDialog.close(); });
+        document.getElementById('cand-back-btn').addEventListener('click', function () {
+            if (!current || busy) return;
+            backId = current.id;
+            backDialog.querySelector('#cand-back-text').textContent = current.applicant_name + ' will be removed from Candidates. The hiring stage and assignee will be lost.';
+            backError.textContent = '';
+            backOk.disabled = false;
+            backDialog.showModal();
+        });
+        backOk.addEventListener('click', function () {
+            backOk.disabled = true;
+            fetch('/api/v1/admin/candidates/' + encodeURIComponent(backId), { method: 'DELETE', credentials: 'same-origin' })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    window.location.reload();
+                })
+                .catch(function (err) {
+                    backOk.disabled = false;
+                    backError.textContent = 'Could not move back: ' + err.message;
+                });
+        });
         function setDetail(id, v) {
             document.getElementById(id).textContent = (v === null || v === undefined || v === '') ? '\u2014' : String(v);
         }
