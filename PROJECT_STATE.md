@@ -3199,3 +3199,12 @@ Next: F6b, the Export Report A4 preview printed by the browser, built from the l
 - Verified by the user in the browser: new sign-up, pending notice, approval, sign-in, logout, new login layout.
 - NOT tested: refused domain, failed sign-in messages, rate limits, the other four domains, phone layout.
 - Hardcodes: Google URLs, limits and cookie lifetimes are named constants in app/routers/mrf_google.py.
+
+## MRF portal login redesign (2026-12-23)
+- Work mode: UI redesign. Frontend only (app/templates/mrf/login.html); no backend, endpoint, schema or admin panel change.
+- Centered card using the ATS colors, Nunito font and logo2.png; 8px spacing grid; three first-time steps.
+- User approved the look (final spacing pass not observed by the assistant).
+- NOT tested: phone layout, and a full Google sign-in from the redesigned page.
+- Hardcodes: ATS colors are copied into the page's own style block.
+- Cleanup later: the old portal login rules in app/static/mrf-portal.css are no longer loaded by this page.
+- Other portal pages still show the crown icon.

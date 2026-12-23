@@ -4,29 +4,55 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MRF Portal - Log in</title>
-    <link href="/static/mrf-portal.css" rel="stylesheet">
+    <link rel="icon" type="image/png" href="/static/images/logo2.png">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Spacing: 8px grid with 4px half steps. Type: 12, 14, 16, 24. */
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 32px 16px; background: #f4f6f8; color: #111111; font-family: 'Nunito', sans-serif; font-size: 14px; line-height: 20px; }
+        .card { width: 100%; max-width: 400px; padding: 40px; background: #ffffff; border: 1px solid #eaedf1; border-radius: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04); text-align: center; }
+        .brand { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 32px; }
+        .brand img { display: block; width: 64px; height: 64px; object-fit: contain; }
+        .brand-name { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: 0.02em; }
+        .brand-sub { color: #6c757d; }
+        h1 { margin: 0 0 8px; font-size: 24px; line-height: 32px; font-weight: 800; }
+        .lead { margin: 0 0 24px; color: #6c757d; text-wrap: balance; }
+        .alert { margin: 0 0 16px; padding: 12px 16px; border-radius: 8px; background: rgba(212, 175, 55, 0.15); font-weight: 600; text-wrap: balance; }
+        .google { display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 8px; background: #111111; color: #ffffff; font-size: 16px; font-weight: 700; text-decoration: none; }
+        .google:hover { background: #2b2b2b; }
+        .google:focus-visible { outline: 3px solid #d4af37; outline-offset: 3px; }
+        .first { margin-top: 32px; padding-top: 24px; border-top: 1px solid #eaedf1; }
+        .first h2 { margin: 0 0 16px; font-size: 14px; line-height: 20px; font-weight: 700; }
+        .first ol { list-style: none; counter-reset: step; display: flex; flex-direction: column; gap: 12px; width: fit-content; margin: 0 auto; padding: 0; color: #6c757d; text-align: left; }
+        .first li { counter-increment: step; display: flex; align-items: flex-start; gap: 12px; }
+        .first li::before { content: counter(step); flex: none; width: 20px; height: 20px; border-radius: 50%; background: rgba(212, 175, 55, 0.18); color: #111111; font-size: 12px; font-weight: 800; text-align: center; }
+        footer { font-size: 12px; line-height: 16px; color: #5f666d; text-align: center; }
+        @media (max-width: 480px) { .card { padding: 32px 24px; } }
+    </style>
 </head>
-<body class="mrf-auth-body mrf-login">
-    <section class="mrf-login-side">
-        <div class="mrf-brand">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v2H3zM3 6l4.5 4L12 4l4.5 6L21 6l-2 10H5z"/></svg>
+<body>
+    <main class="card">
+        <div class="brand">
+            <img src="/static/images/logo2.png" alt="">
             <div>
-                <div class="mrf-brand-name">BIGTIME EMPIRE</div>
-                <div class="mrf-brand-sub">MRF PORTAL</div>
+                <div class="brand-name">BIGTIME EMPIRE</div>
+                <div class="brand-sub">MRF Portal</div>
             </div>
         </div>
-        <p class="mrf-login-headline">Request the people your team needs.</p>
-        <p class="mrf-login-foot">Bigtime Empire Corporation. Internal use only.</p>
-    </section>
-    <main class="mrf-login-main">
-        <div class="mrf-login-box">
-            <h1>Sign in</h1>
-            <p class="mrf-lead">Use your company Google account to submit and track manpower requests.</p>
-            <div id="mrf-login-message" class="mrf-alert" role="alert" hidden></div>
-            <a class="mrf-btn mrf-btn-primary mrf-btn-google" href="/api/v1/mrf/google/start">Sign in with Google</a>
-            <p class="mrf-login-help">First time here? After signing in, add your department and position. An admin then approves your account.</p>
-        </div>
+        <h1>Sign in</h1>
+        <p class="lead">Submit and track your team’s manpower requests.</p>
+        <div id="mrf-login-message" class="alert" role="alert" hidden></div>
+        <a class="google" href="/api/v1/mrf/google/start">Sign in with Google</a>
+        <section class="first">
+            <h2>First time here?</h2>
+            <ol>
+                <li>Sign in with your company Google account.</li>
+                <li>Add your department and position.</li>
+                <li>Wait for an admin to approve you.</li>
+            </ol>
+        </section>
     </main>
+    <footer>Bigtime Empire Corporation. Internal use only.</footer>
     <script>
     (function () {
         var MESSAGES = {
