@@ -3208,3 +3208,11 @@ Next: F6b, the Export Report A4 preview printed by the browser, built from the l
 - Hardcodes: ATS colors are copied into the page's own style block.
 - Cleanup later: the old portal login rules in app/static/mrf-portal.css are no longer loaded by this page.
 - Other portal pages still show the crown icon.
+
+## MRF portal phone layout, type refresh and view-only request panel (2026-12-23)
+- Work mode: UI redesign and feature wiring. No migration or admin panel change.
+- Frontend: phone and tablet layout, logo2.png and Nunito on the portal pages, New Request button removed, right-side view-only panel on My Requests.
+- Backend: GET /api/v1/mrf/requests/{request_id}, owner only (app/routers/mrf.py, app/schemas.py).
+- Seen by the user: phone layout on My Requests, Forms and the wizard; the panel working.
+- NOT tested: tablet, the signup page, another user's request (404), attachments in the panel.
+- Hardcodes: the stylesheet version tag is typed by hand in four templates; change it when mrf-portal.css changes.

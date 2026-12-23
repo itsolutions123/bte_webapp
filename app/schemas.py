@@ -564,6 +564,21 @@ class MrfRequestListResponse(BaseModel):
     page_size: int
 
 
+class MrfRequestDetailAnswer(BaseModel):
+    question_id: UUID4
+    question_text: str
+    question_type: str
+    answer: Optional[str] = None
+    file_name: Optional[str] = None
+    file_size: Optional[int] = None
+
+
+class MrfRequestDetail(MrfRequestListItem):
+    # The requestor's view-only request (docs/API_CONTRACT.md, GET /api/v1/mrf/requests/{request_id}).
+    classification: str
+    answers: List[MrfRequestDetailAnswer]
+
+
 class MrfRequestRecruiter(BaseModel):
     # The recruiter credited for an MRF request (migration 032, docs/API_CONTRACT.md PATCH .../recruiter, CONTRACTED 2026-11-27).
     id: UUID4

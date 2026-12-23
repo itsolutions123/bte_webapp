@@ -19,6 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.timeutil import to_app_tz
 from app.models import (
     MrfForm,
     MrfFormQuestion,
@@ -45,6 +46,7 @@ from app.schemas import (
     MrfPortalFormDetail,
     MrfPortalFormListResponse,
     MrfRequestAnswerIn,
+    MrfRequestDetail,
     MrfRequestListItem,
     MrfRequestListResponse,
     MrfSignupRequest,
@@ -335,6 +337,55 @@ async def _save_attachment_temp(upload, storage_dir):
         _remove_files([tmp_path])
         raise
     return tmp_path, size
+
+
+@router.get("/requests/{request_id}", response_model=MrfRequestDetail)
+async def get_my_request(
+    request_id: UUID,
+    response: Response,
+    user: MrfUser = Depends(get_current_mrf_user),
+    db: AsyncSession = Depends(get_db),
+):
+    # Owner only: another user's request gets the same 404 as an unknown id.
+    response.headers["Cache-Control"] = "no-store"
+    row = (
+        await db.execute(
+            select(MrfRequest, MrfForm.name)
+            .join(MrfForm, MrfForm.id == MrfRequest.form_id)
+            .where(MrfRequest.id == request_id, MrfRequest.user_id == user.id)
+        )
+    ).first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Request not found.")
+    req, form_name = row
+    answers = (
+        await db.execute(
+            select(MrfFormQuestion, MrfRequestAnswer)
+            .join(MrfRequestAnswer, MrfRequestAnswer.question_id == MrfFormQuestion.id)
+            .where(MrfRequestAnswer.request_id == req.id)
+            .order_by(MrfFormQuestion.display_order, MrfFormQuestion.id)
+        )
+    ).all()
+    return {
+        "id": req.id,
+        "form_name": form_name,
+        "assignment": req.assignment,
+        "classification": req.classification,
+        "created_at": to_app_tz(req.created_at),
+        "status": req.status,
+        "remarks": req.remarks,
+        "answers": [
+            {
+                "question_id": q.id,
+                "question_text": q.question_text,
+                "question_type": q.question_type,
+                "answer": a.answer,
+                "file_name": a.answer_file_name,
+                "file_size": a.answer_file_size,
+            }
+            for q, a in answers
+        ],
+    }
 
 
 @router.post("/requests", status_code=201, response_model=MrfRequestListItem)

@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MRF Portal - My Requests</title>
-    <link href="/static/mrf-portal.css" rel="stylesheet">
+    <link rel="icon" type="image/png" href="/static/images/logo2.png">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="/static/mrf-portal.css?v=20261223c" rel="stylesheet">
 </head>
 <body class="mrf-app-body">
     <!-- SHELL (section 8): placeholder content only, except the footer name and avatar, which come from GET /api/v1/mrf/me. No session check. The table is filled from GET /api/v1/mrf/requests (part 78). Search, filter and New Request do nothing yet. The logout icon calls POST /api/v1/mrf/logout. The Forms link opens /mrf/forms. -->
     <aside class="mrf-side">
         <div class="mrf-brand">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v2H3zM3 6l4.5 4L12 4l4.5 6L21 6l-2 10H5z"/></svg>
+            <img src="/static/images/logo2.png" alt="">
             <div>
                 <div class="mrf-brand-name">BIGTIME EMPIRE</div>
                 <div class="mrf-brand-sub">MRF PORTAL</div>
@@ -32,7 +34,6 @@
         <div class="mrf-alert" id="mrf-logout-message" role="alert" hidden></div>
         <div class="mrf-page-head">
             <h1>My Requests</h1>
-            <button type="button" class="mrf-btn mrf-btn-primary mrf-btn-new">New Request</button>
         </div>
         <div class="mrf-toolbar">
             <input class="mrf-search" type="search" placeholder="Search requests" aria-label="Search requests">
@@ -102,7 +103,13 @@
             tbody.textContent = "";
             rows.forEach(function (item) {
                 var tr = document.createElement("tr");
-                addCell(tr, item.form_name);
+                var opener = document.createElement("button");
+                opener.type = "button";
+                opener.className = "mrf-row-open";
+                opener.textContent = item.form_name;
+                addCell(tr, "").appendChild(opener);
+                tr.className = "mrf-row-link";
+                tr.addEventListener("click", function () { window.openMrfReview(item.id); });
                 addCell(tr, item.assignment);
                 addCell(tr, formatDate(item.created_at));
                 var statusCell = addCell(tr, item.status);
@@ -157,6 +164,70 @@
             message.hidden = false;
             button.disabled = false;
         });
+    })();
+    </script>
+    <dialog class="mrf-drawer" id="mrf-drawer" aria-labelledby="mrf-drawer-title">
+        <div class="mrf-drawer-head">
+            <h2 id="mrf-drawer-title">Request</h2>
+            <button type="button" class="mrf-drawer-close" id="mrf-drawer-close" aria-label="Close">&times;</button>
+        </div>
+        <div class="mrf-drawer-body" id="mrf-drawer-body"></div>
+    </dialog>
+    <script>
+    (function () {
+        var drawer = document.getElementById("mrf-drawer");
+        var title = document.getElementById("mrf-drawer-title");
+        var body = document.getElementById("mrf-drawer-body");
+        var latest = 0;
+
+        function add(parent, tag, className, text) {
+            var node = document.createElement(tag);
+            if (className) { node.className = className; }
+            if (text) { node.textContent = text; }
+            parent.appendChild(node);
+            return node;
+        }
+
+        function addItem(list, label, value) {
+            var item = add(list, "div", "mrf-review-item");
+            add(item, "p", "mrf-review-q", label);
+            add(item, "p", "mrf-review-a", value);
+        }
+
+        function show(data) {
+            title.textContent = data.form_name;
+            body.textContent = "";
+            var summary = add(body, "div", "mrf-review-list");
+            addItem(summary, "Status", data.status);
+            if (data.remarks) { addItem(summary, "Remarks", data.remarks); }
+            addItem(summary, "Submitted", new Date(data.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }));
+            addItem(summary, "Assignment", data.assignment);
+            addItem(summary, "Classification", data.classification);
+            add(body, "h3", "mrf-review-title", "Your answers");
+            var list = add(body, "div", "mrf-review-list");
+            data.answers.forEach(function (a) {
+                addItem(list, a.question_text, a.file_name ? "Attached file: " + a.file_name : a.answer);
+            });
+        }
+
+        window.openMrfReview = async function (id) {
+            var current = ++latest;
+            title.textContent = "Request";
+            body.textContent = "Loading...";
+            if (!drawer.open) { drawer.showModal(); }
+            try {
+                var response = await fetch("/api/v1/mrf/requests/" + encodeURIComponent(id));
+                if (response.status === 401) { window.location.replace("/mrf/login"); return; }
+                if (response.status !== 200) { throw new Error("load failed"); }
+                var data = await response.json();
+                if (current === latest) { show(data); }
+            } catch (err) {
+                if (current === latest) { body.textContent = "Could not load this request. Close it and try again."; }
+            }
+        };
+
+        document.getElementById("mrf-drawer-close").addEventListener("click", function () { drawer.close(); });
+        drawer.addEventListener("click", function (event) { if (event.target === drawer) { drawer.close(); } });
     })();
     </script>
 </body>
