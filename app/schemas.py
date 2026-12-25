@@ -765,3 +765,22 @@ class RecruiterRequestsResponse(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+# docs/API_CONTRACT.md, GET /api/v1/admin/candidates/{candidate_id}/events.
+import uuid as _uuid
+from datetime import datetime as _datetime
+
+
+class CandidateEventItem(BaseModel):
+    id: _uuid.UUID
+    event_type: str
+    from_stage: Optional[str] = None
+    to_stage: Optional[str] = None
+    actor_name: Optional[str] = None
+    created_at: _datetime
+
+
+class CandidateEventListResponse(BaseModel):
+    data: List[CandidateEventItem]
+    total: int

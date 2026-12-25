@@ -20,7 +20,7 @@ from app.routers.admin_metrics import _resolve_metrics_period
 from app.database import get_db
 from app.timeutil import to_app_tz, APP_TIMEZONE
 from app.html_clean import clean_rich_text
-from app.models import Application, Applicant, Candidate, User
+from app.models import Application, Applicant, Candidate, User, CandidateEvent
 from app.routers.auth import get_current_user, require_roles
 from app.roles import ROLE_SUPERADMIN, ROLE_MANAGER
 from app.models import Brand, BusinessUnit, Job, StatusCount, Parameter, Parameter, Form, JobQuestion, Answer, Answer
@@ -41,6 +41,7 @@ from app.schemas import (
     CandidateAssigneeItem, CandidateAssigneeListResponse,
     AdminCandidateListItem, AdminCandidateListResponse, AdminCandidateAssignee,
     AdminApplicantDetail, AdminAnswerDetail, AdminApplicationDetailResponse,
+    CandidateEventItem, CandidateEventListResponse,
 )
 
 router = APIRouter()
@@ -946,6 +947,8 @@ async def move_application_to_candidate(
                 moved_by_id=current_user.id,
             )
             db.add(existing)
+            db.add(CandidateEvent(application_id=application_id, actor_id=current_user.id,
+                                  event_type="moved_to_candidates", to_stage=existing.stage))
             await db.commit()
             await db.refresh(existing)
             created = True
@@ -1008,14 +1011,50 @@ async def list_candidate_assignees(
 
 
 # docs/API_CONTRACT.md, PATCH /api/v1/admin/candidates/{candidate_id} (stage and/or assignee).
+# docs/API_CONTRACT.md, GET /api/v1/admin/candidates/{candidate_id}/events.
+@router.get("/candidates/{candidate_id}/events", response_model=CandidateEventListResponse)
+async def list_candidate_events(
+    candidate_id: uuid.UUID,
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+):
+    candidate = await db.get(Candidate, candidate_id)
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="candidate not found")
+    match = CandidateEvent.application_id == candidate.application_id
+    total = await db.scalar(select(func.count()).select_from(CandidateEvent).where(match))
+    rows = (await db.execute(
+        select(CandidateEvent, User)
+        .outerjoin(User, User.id == CandidateEvent.actor_id)
+        .where(match)
+        .order_by(CandidateEvent.created_at.desc(), CandidateEvent.id)
+        .offset((page - 1) * limit)
+        .limit(limit)
+    )).all()
+    items = [
+        CandidateEventItem(
+            id=event.id,
+            event_type=event.event_type,
+            from_stage=event.from_stage,
+            to_stage=event.to_stage,
+            actor_name=_user_display_name(user) if user is not None else None,
+            created_at=to_app_tz(event.created_at),
+        )
+        for event, user in rows
+    ]
+    return CandidateEventListResponse(data=items, total=total)
+
 @router.delete("/candidates/{candidate_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def remove_candidate(candidate_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+async def remove_candidate(candidate_id: uuid.UUID, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
     candidate = await db.scalar(select(Candidate).where(Candidate.id == candidate_id))
     if candidate is None:
         raise HTTPException(status_code=404, detail="candidate not found")
     application = await db.get(Application, candidate.application_id, with_for_update=True)
     if application.status == "HIRED":
         await _set_application_status(db, application, "NEW")
+    db.add(CandidateEvent(application_id=candidate.application_id, actor_id=current_user.id,
+                          event_type="moved_back", from_stage=candidate.stage))
     await db.delete(candidate)
     await db.commit()
 
@@ -1024,6 +1063,7 @@ async def update_candidate_stage(
     candidate_id: uuid.UUID,
     body: CandidateStageUpdate,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     sent = body.model_fields_set
     if "stage" not in sent and "assigned_to_id" not in sent:
@@ -1053,6 +1093,8 @@ async def update_candidate_stage(
         if "onboarded" in (candidate.stage, body.stage):
             application = await db.get(Application, candidate.application_id, with_for_update=True)
             await _set_application_status(db, application, "HIRED" if body.stage == "onboarded" else "NEW")
+        db.add(CandidateEvent(application_id=candidate.application_id, actor_id=current_user.id,
+                              event_type="stage_changed", from_stage=candidate.stage, to_stage=body.stage))
         candidate.stage = body.stage
         candidate.stage_changed_at = func.now()
         changed = True
