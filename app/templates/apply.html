@@ -285,6 +285,24 @@
             });
         });
 
+        // Early warning only; the server check in public.py is the real protection.
+        function rejectResume(msg) {
+            $('d_resume').value = '';
+            setFieldError('d_resume', msg);
+        }
+        $('d_resume').addEventListener('change', function () {
+            var el = $('d_resume');
+            var file = el.files && el.files[0];
+            if (!file) return;
+            var notPdf = 'This file is not a PDF. Please upload your resume as a PDF.';
+            if (file.type !== 'application/pdf') return rejectResume(notPdf);
+            if (file.size > 5 * 1024 * 1024) return rejectResume('This file is over 5 MB. Please upload a smaller PDF.');
+            setFieldError('d_resume', '');
+            file.slice(0, 4).text().then(function (head) {
+                if (el.files[0] === file && head !== '%PDF') rejectResume(notPdf);
+            });
+        });
+
         $('btn-proceed').addEventListener('click', function () {
             dobCheck();
             if (!validateDetails()) return;
