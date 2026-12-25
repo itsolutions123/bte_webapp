@@ -1053,6 +1053,7 @@
                 await patchApplicantStatus(id, newStatus);
                 updateApplicantRowStatus(id, newStatus);
                 refreshApplicantCounts();
+                if (typeof window.refreshApplicantsBadge === 'function') { window.refreshApplicantsBadge(); }
                 if (id !== applicantDetailCurrentId) return;
                 renderDetailStatus(newStatus);
             } catch (err) {
@@ -1127,8 +1128,9 @@
                 }
                 const body = await res.json();
                 if (typeof window.refreshCandidatesBadge === 'function') { window.refreshCandidatesBadge(); }
-                if (id !== applicantDetailCurrentId) return;
-                renderMoveCandidate(body);
+                if (typeof window.refreshApplicantsBadge === 'function') { window.refreshApplicantsBadge(); }
+                loadApplicants();
+                if (id === applicantDetailCurrentId) closeApplicantDetail();
             } catch (err) {
                 console.error('Move to candidate failed:', err);
                 alert(message);

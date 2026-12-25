@@ -613,6 +613,12 @@ async def list_applications(
         count_query = count_query.where(Application.status == status)
         list_query = list_query.where(Application.status == status)
 
+    # Applications moved to Candidates are hidden here until the candidates row is deleted.
+    not_candidate = ~select(Candidate.id).where(Candidate.application_id == Application.id).exists()
+    count_query = count_query.where(not_candidate)
+    list_query = list_query.where(not_candidate)
+    status_counts_query = status_counts_query.where(not_candidate)
+
     total_result = await db.execute(count_query)
     total = total_result.scalar_one()
 

@@ -1439,6 +1439,8 @@
             else if (!stopped) refresh();
         });
 
+        window.refreshApplicantsBadge = refresh;
+
         refresh();
     }
 
