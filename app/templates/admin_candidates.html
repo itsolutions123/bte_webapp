@@ -401,6 +401,17 @@
         .cand-step:not(:disabled):not(.is-current):hover .detail-step-dot { background-color: var(--accent-gold); opacity: 0.6; }
         .cand-step:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 2px; border-radius: 0.5rem; }
         #cand-panel-msg { margin-bottom: 1rem; }
+        .cand-card { border: 1px solid var(--border-light); border-radius: 0.875rem; padding: 1.25rem; margin-bottom: 1.25rem; }
+        .cand-stage-card { background-color: color-mix(in srgb, var(--accent-gold) 8%, transparent); }
+        .cand-stage-title { font-weight: 800; font-size: 1.35rem; }
+        .cand-bar { display: flex; gap: 0.35rem; margin: 0.75rem 0 1rem; }
+        .cand-bar span { flex: 1; height: 0.5rem; border-radius: 0.25rem; background-color: var(--border-light); }
+        .cand-bar span.is-done { background-color: var(--accent-gold); }
+        .cand-stage-card .form-select { min-height: 2.75rem; border-radius: 0.75rem; }
+        .cand-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; margin-bottom: 1.25rem; }
+        .cand-row .cand-assign { flex: 1 1 14rem; margin: 0; }
+        .cand-row .detail-resume { margin: 0; }
+        .cand-back { min-height: 2.75rem; border-radius: 0.75rem; }
         .cand-assign { margin-bottom: 1.25rem; }
         .cand-assign .detail-field-name { display: block; margin-bottom: 0.4rem; }
         .cand-assign .form-select { min-height: 2.75rem; border-radius: 0.75rem; border-color: var(--border-light); }
@@ -444,42 +455,54 @@
                 <div class="flex-grow-1">
                     <span class="detail-name" id="cand-panel-name"></span>
                     <div class="detail-subline" id="cand-panel-subline"></div>
-                    <div><button type="button" class="btn btn-dark btn-sm fw-bold mt-2 px-3" style="color:#C9A227" id="cand-back-btn">Move back as applicant?</button></div>
                 </div>
                 <button type="button" class="detail-close" id="cand-panel-close" aria-label="Close">&times;</button>
             </div>
-            <div class="detail-stepper" id="cand-panel-stepper"></div>
         </div>
         <div class="detail-body">
             <div class="cand-notice" id="cand-panel-msg" role="alert" hidden></div>
-            <div class="cand-assign">
-                <label class="detail-field-name" for="cand-assignee">Assigned To</label>
-                <select class="form-select" id="cand-assignee" disabled><option value="">Loading...</option></select>
-                <div class="text-muted small mt-1" id="cand-assignee-note" hidden></div>
+            <div class="cand-card cand-stage-card">
+                <div class="detail-field-name" id="cand-stage-count">Current stage</div>
+                <div class="cand-stage-title" id="cand-stage-title">&mdash;</div>
+                <div class="cand-bar" id="cand-panel-stepper" aria-hidden="true"></div>
+                <label class="detail-field-name" for="cand-stage">Change stage</label>
+                <select class="form-select" id="cand-stage" disabled></select>
+            </div>
+            <div class="cand-row">
+                <div class="cand-assign">
+                    <label class="detail-field-name" for="cand-assignee">Assigned To</label>
+                    <select class="form-select" id="cand-assignee" disabled><option value="">Loading...</option></select>
+                    <div class="text-muted small mt-1" id="cand-assignee-note" hidden></div>
+                </div>
+                <div class="detail-resume">
+                    <button type="button" class="btn btn-outline-dark fw-bold" id="cand-resume-btn">View resume</button>
+                </div>
             </div>
             <div class="cand-details">
                 <div class="cand-notice" id="cand-detail-msg" role="alert" hidden></div>
-                <div class="detail-fields-title">Application details</div>
-                <div class="detail-fields">
+                <div class="cand-card">
+                    <div class="detail-fields-title">Contact</div>
+                    <div class="detail-fields">
+                    <div class="detail-field"><div class="detail-field-name">Contact number</div><div class="detail-field-text" id="cand-d-phone">&mdash;</div></div>
+                    <div class="detail-field"><div class="detail-field-name">Age</div><div class="detail-field-text" id="cand-d-age">&mdash;</div></div>
+                    <div class="detail-field"><div class="detail-field-name">Gender</div><div class="detail-field-text" id="cand-d-gender">&mdash;</div></div>
+                    <div class="detail-field detail-field-full"><div class="detail-field-name">Email</div><div class="detail-field-text" id="cand-d-email">&mdash;</div></div>
+                    <div class="detail-field detail-field-full"><div class="detail-field-name">Address</div><div class="detail-field-text" id="cand-d-address">&mdash;</div></div>
+                    </div>
+                </div>
+                <div class="cand-card">
+                    <div class="detail-fields-title">Application</div>
+                    <div class="detail-fields">
                     <div class="detail-field"><div class="detail-field-name">Position</div><div class="detail-field-text" id="cand-d-position">&mdash;</div></div>
                     <div class="detail-field"><div class="detail-field-name">Brand</div><div class="detail-field-text" id="cand-d-brand">&mdash;</div></div>
                     <div class="detail-field"><div class="detail-field-name">Classification</div><div class="detail-field-text" id="cand-d-class">&mdash;</div></div>
                     <div class="detail-field"><div class="detail-field-name">Employment type</div><div class="detail-field-text" id="cand-d-type">&mdash;</div></div>
                     <div class="detail-field"><div class="detail-field-name">Score</div><div class="detail-field-text" id="cand-d-score">&mdash;</div></div>
                     <div class="detail-field"><div class="detail-field-name">Moved to candidates</div><div class="detail-field-text" id="cand-d-moved">&mdash;</div></div>
-                </div>
-                <div class="detail-fields-title">Candidate information</div>
-                <div class="detail-fields">
-                    <div class="detail-field"><div class="detail-field-name">Contact number</div><div class="detail-field-text" id="cand-d-phone">&mdash;</div></div>
-                    <div class="detail-field"><div class="detail-field-name">Age</div><div class="detail-field-text" id="cand-d-age">&mdash;</div></div>
-                    <div class="detail-field"><div class="detail-field-name">Gender</div><div class="detail-field-text" id="cand-d-gender">&mdash;</div></div>
-                    <div class="detail-field detail-field-full"><div class="detail-field-name">Email</div><div class="detail-field-text" id="cand-d-email">&mdash;</div></div>
-                    <div class="detail-field detail-field-full"><div class="detail-field-name">Address</div><div class="detail-field-text" id="cand-d-address">&mdash;</div></div>
+                    </div>
                 </div>
             </div>
-            <div class="detail-resume">
-                <button type="button" class="btn btn-outline-dark fw-bold w-100" id="cand-resume-btn">View resume</button>
-            </div>
+            <button type="button" class="btn btn-outline-secondary fw-bold w-100 cand-back" id="cand-back-btn">Move back to Applicants</button>
         </div>
     </div>
     <div class="resume-viewer-backdrop" id="resumeViewerBackdrop" aria-hidden="true">
@@ -625,23 +648,27 @@
             if (msg) { panelMsgEl.textContent = msg; panelMsgEl.hidden = false; }
             else { panelMsgEl.textContent = ''; panelMsgEl.hidden = true; }
         }
+        var stageEl = document.getElementById('cand-stage');
         function renderStepper() {
             stepperEl.textContent = '';
+            stageEl.textContent = '';
             renderAssignee();
-            STAGES.forEach(function (s) {
-                var isCur = !!current && current.stage === s[0];
-                var b = el('button', 'detail-step cand-step' + (isCur ? ' is-current' : ''));
-                b.type = 'button';
-                b.disabled = busy;
-                b.setAttribute('aria-label', 'Move to ' + s[1]);
-                if (isCur) b.setAttribute('aria-current', 'step');
-                b.appendChild(el('span', 'detail-step-line'));
-                b.appendChild(el('span', 'detail-step-dot'));
-                b.appendChild(el('span', 'detail-step-label', s[1]));
-                b.addEventListener('click', function () { changeStage(s[0]); });
-                stepperEl.appendChild(b);
+            var index = -1;
+            STAGES.forEach(function (s, i) {
+                if (current && current.stage === s[0]) index = i;
             });
+            STAGES.forEach(function (s, i) {
+                stepperEl.appendChild(el('span', i <= index ? 'is-done' : ''));
+                var o = el('option', '', s[1]);
+                o.value = s[0];
+                stageEl.appendChild(o);
+            });
+            stageEl.value = current ? current.stage : '';
+            stageEl.disabled = busy || !current;
+            document.getElementById('cand-stage-title').textContent = index < 0 ? '\u2014' : STAGES[index][1];
+            document.getElementById('cand-stage-count').textContent = 'Current stage' + (index < 0 ? '' : ' \u00b7 ' + (index + 1) + ' of ' + STAGES.length);
         }
+        document.getElementById('cand-stage').addEventListener('change', function () { changeStage(this.value); });
         function openPanel(id) {
             var found = null;
             ((lastData && lastData.data) || []).forEach(function (r) { if (r.id === id) found = r; });
