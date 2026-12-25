@@ -214,7 +214,7 @@
             if (empty) return DETAIL_MESSAGES[id];
             if (id === 'd_email') return 'Enter a valid email address, like name@example.com.';
             if (id === 'd_phone') return 'Phone number must be 7 to 15 digits, numbers only.';
-            if (id === 'd_dob') return 'Date of birth must be in the past.';
+            if (id === 'd_dob') return 'You must be at least 18 years old to apply.';
             return DETAIL_MESSAGES[id];
         }
         function getFieldNote(id) {
@@ -242,13 +242,17 @@
         }
         var yesterday = new Date();
         yesterday.setDate(yesterday.getDate() - 1);
-        var DOB_MAX = isoDate(yesterday);
+        var MINIMUM_AGE = 18;  // also set in app/routers/public.py
+        var now = new Date();
+        var latestDob = new Date(now.getFullYear() - MINIMUM_AGE, now.getMonth(), now.getDate());
+        if (latestDob.getMonth() !== now.getMonth()) latestDob.setDate(0);  // 29 February
+        var DOB_MAX = isoDate(latestDob);
         $('d_dob').max = DOB_MAX;
         DatePicker.attach($('d_dob'), { min: (yesterday.getFullYear() - 100) + '-01-01', max: DOB_MAX });
         function dobCheck() {
             var v = $('d_dob').value;
             var tooLate = v !== '' && v > DOB_MAX;
-            if (tooLate) setFieldError('d_dob', 'Date of birth must be in the past.');
+            if (tooLate) setFieldError('d_dob', 'You must be at least 18 years old to apply.');
             else if (!$('d_dob').classList.contains('field-invalid') || v !== '') setFieldError('d_dob', '');
         }
         ['input', 'change'].forEach(function (ev) { $('d_dob').addEventListener(ev, dobCheck); });

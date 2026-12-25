@@ -153,6 +153,9 @@ from app.models import Applicant, Application, Answer, StatusCount
 
 logger = logging.getLogger(__name__)
 
+# Also set in app/templates/apply.html.
+MINIMUM_APPLICANT_AGE = 18
+
 
 @router.post("/apply", status_code=201)
 async def submit_application(
@@ -196,6 +199,10 @@ async def submit_application(
         raise HTTPException(status_code=422, detail="date_of_birth must be a valid YYYY-MM-DD date.")
     if dob >= date.today():
         raise HTTPException(status_code=422, detail="date_of_birth must be a past date.")
+    today = date.today()
+    age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+    if age < MINIMUM_APPLICANT_AGE:
+        raise HTTPException(status_code=422, detail=f"Applicants must be at least {MINIMUM_APPLICANT_AGE} years old.")
 
     # 2. Job: same visibility rule as GET /api/v1/public/jobs/{job_id}
     job = await db.scalar(
