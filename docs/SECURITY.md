@@ -105,3 +105,11 @@
 
 ## Idle Timeout Deferred (2026-12-23, user)
 - The 10-minute admin idle timeout is NOT built and is skipped for now. An admin session ends at sign-out or the 8-hour hard cap. Every mention of a 10-minute idle timeout above is not in force.
+
+## Port 8000 access (2026-12-26)
+
+- Only nginx (10.0.10.250) may reach the ATS on 10.0.10.37:8000. Other sources are dropped by a rule in Docker's DOCKER-USER chain.
+- The rule is applied by the systemd unit /etc/systemd/system/ats-lock.service on ansible-srv.
+- Verified: direct access from a VPN-connected PC does not load; the sites work through nginx.
+- Not tested: reboot, Docker restart, IPv6 access.
+- Undo: sudo systemctl disable --now ats-lock
