@@ -286,14 +286,8 @@ async def submit_application(
     # 6. One transaction: applicant, application, raw answers, NEW counter (no scoring in this slice)
     try:
         applicant = await db.scalar(select(Applicant).where(Applicant.email == email))
-        if applicant:
-            applicant.first_name = first_name
-            applicant.last_name = last_name
-            applicant.phone = phone
-            applicant.address = address
-            applicant.gender = gender
-            applicant.date_of_birth = dob
-        else:
+        # Public, unauthenticated form: never overwrite a saved applicant from a submission.
+        if not applicant:
             applicant = Applicant(
                 first_name=first_name, last_name=last_name, email=email, phone=phone,
                 address=address, gender=gender, date_of_birth=dob
