@@ -3247,3 +3247,8 @@ Open: Accounting Manager has no form with questions (likely why it is not open);
 - Metrics menu item renamed to Hiring.
 - MRF form and PDF layout aligned with visible borders.
 - NEXT: minimum age check on the apply form; decide on Endorsed row and Passed column; reviewer name shows a dash on MRF.
+
+## 2026-12-26
+
+- Done: resume warning on apply form (43226d8); no overwrite of existing applicants (25a4468); minimum age 18 (6da6cc4); port 8000 limited to nginx (87e4f17); New badge on sidebar Applicants.
+- Next: remove the two test applications; check port 8000 after reboot and over IPv6; text field length limits; decide on resume malware scanning.

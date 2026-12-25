@@ -1389,6 +1389,59 @@
         refreshCandidatesBadge();
     }
 
+    // New applications badge on the sidebar Applicants item.
+    // Contract: GET /api/v1/admin/applications?limit=1, reads status_counts.NEW (docs/API_CONTRACT.md).
+    function initApplicantsBadge() {
+        const badge = document.getElementById('app-nav-badge');
+        if (!badge) return;
+        function showCount(n) {
+            if (n > 0) badge.textContent = String(n);
+            badge.hidden = !(n > 0);
+        }
+        let delay = CAND_BADGE_POLL_MS;
+        let timer = null;
+        let stopped = false;
+        let inFlight = false;
+
+        function schedule() {
+            clearTimeout(timer);
+            if (stopped || document.hidden) return;
+            timer = setTimeout(refresh, delay);
+        }
+
+        async function refresh() {
+            if (stopped || inFlight) return;
+            inFlight = true;
+            try {
+                const res = await fetch('/api/v1/admin/applications?limit=1', { headers: { 'Accept': 'application/json' } });
+                if (res.status === 401 || res.status === 403) {
+                    stopped = true;
+                    showCount(0);
+                    return;
+                }
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                const n = Number(data.status_counts && data.status_counts.NEW);
+                showCount(Number.isInteger(n) ? n : 0);
+                delay = CAND_BADGE_POLL_MS;
+            } catch (err) {
+                console.error('Applicants badge load failed:', err);
+                showCount(0);
+                delay = Math.min(delay * 2, CAND_BADGE_MAX_BACKOFF_MS);
+            } finally {
+                inFlight = false;
+                schedule();
+            }
+        }
+
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) clearTimeout(timer);
+            else if (!stopped) refresh();
+        });
+
+        refresh();
+    }
+
     // MRF pending-accounts badge on the sidebar MRF item (SUPERADMIN and MANAGER only: the element exists only for them).
     // Contract: GET /api/v1/admin/mrf/summary (docs/API_CONTRACT.md). Polls only while the tab is visible.
     const MRF_BADGE_POLL_MS = 60000;
@@ -1463,6 +1516,7 @@
     refreshSidebar();
     initMrfBadge();
     initCandidatesBadge();
+    initApplicantsBadge();
 })();
 
 // part 89: sidebar entrance stagger (mockup: items rise in one after another). Sets --i on each direct child of the sidebar nav; CSS does the rest.

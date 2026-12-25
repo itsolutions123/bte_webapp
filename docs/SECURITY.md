@@ -113,3 +113,9 @@
 - Verified: direct access from a VPN-connected PC does not load; the sites work through nginx.
 - Not tested: reboot, Docker restart, IPv6 access.
 - Undo: sudo systemctl disable --now ats-lock
+
+## Public apply form (2026-12-26)
+
+- Resume: the server checks content type, %PDF header and a 5 MB limit. The form warns early. There is no malware scan.
+- A public submission never changes an existing applicant's saved details.
+- Applicants must be at least 18 (app/routers/public.py and app/templates/apply.html).
