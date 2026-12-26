@@ -323,6 +323,62 @@
             return String(o);
         }
 
+        var movingQuestion = false;
+
+        function makeMoveButton(index, step, atEdge) {
+            var label = step < 0 ? "Move question up" : "Move question down";
+            var btn = makeEl("button", "btn fw-bold p-0 mrf-move-btn", step < 0 ? "\u2191" : "\u2193");
+            btn.style.cssText = "width:28px;height:24px;line-height:1;font-size:14px;border:1px solid #e6d3a0;border-radius:6px;background:#fbf3dc;color:#7a5c00;";
+            if (atEdge) { btn.style.opacity = "0.35"; }
+            btn.type = "button";
+            btn.title = label;
+            btn.setAttribute("aria-label", label);
+            btn.disabled = atEdge || movingQuestion;
+            btn.addEventListener("click", function () { moveQuestion(index, step); });
+            return btn;
+        }
+
+        function moveQuestion(index, step) {
+            var target = index + step;
+            if (movingQuestion || target < 0 || target >= questionList.length || questionList[target].is_position) { return; }
+            var ids = questionList.map(function (item) { return item.id; });
+            ids[index] = questionList[target].id;
+            ids[target] = questionList[index].id;
+            movingQuestion = true;
+            questionsEl.querySelectorAll(".mrf-move-btn").forEach(function (b) { b.disabled = true; });
+            clearError();
+            fetch("/api/v1/admin/mrf/forms/" + encodeURIComponent(formId) + "/questions/reorder", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ordered_ids: ids })
+            })
+                .then(function (res) {
+                    if (!res.ok) {
+                        var err = new Error("HTTP " + res.status);
+                        err.status = res.status;
+                        throw err;
+                    }
+                    var place = function (item) {
+                        var n = ids.indexOf(item.id);
+                        return n === -1 ? ids.length : n;
+                    };
+                    questionList.sort(function (a, b) { return place(a) - place(b); });
+                    movingQuestion = false;
+                    renderQuestions(questionList);
+                })
+                .catch(function (err) {
+                    var text = "Oops, couldn't move this question. Please try again.";
+                    if (err.status === 401) { text = MRF_FORM_ERROR_SESSION; }
+                    else if (err.status === 403) { text = MRF_FORM_ERROR_ACCESS; }
+                    errorEl.textContent = text;
+                    errorEl.hidden = false;
+                    movingQuestion = false;
+                    renderQuestions(questionList);
+                    reloadQuestions();
+                });
+        }
+
         function renderQuestions(questions) {
             questionsEl.textContent = "";
             if (!Array.isArray(questions) || questions.length === 0) {
@@ -342,6 +398,14 @@
                 left.appendChild(makeEl("div", "mrf-form-q-type", typeText));
                 row.appendChild(left);
                 var right = makeEl("div", "d-flex align-items-center gap-3");
+                var moves = makeEl("div", "d-flex gap-1 flex-shrink-0");
+                moves.style.width = "60px";
+                if (!q.is_position) {
+                    moves.appendChild(makeMoveButton(i, -1, i === 0 || questions[i - 1].is_position === true));
+                    moves.appendChild(makeMoveButton(i, 1, i === questions.length - 1));
+                }
+                row.insertBefore(moves, left);
+                left.classList.add("flex-grow-1");
                 if (!q.is_classification && !q.is_position) {
                     var sw = makeEl("div", "form-check form-switch mb-0");
                     var input = document.createElement("input");
