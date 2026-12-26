@@ -3296,3 +3296,13 @@ Then: connect the All brands and date filters and View all, and replace admin.ht
 - Open: requests already On Going have no headcount and no way to add one without a status change.
 
 Next (approved): link jobs to MRFs. On Going or Partially Closed or none; recruiters can link; one MRF may have several jobs; closing an MRF leaves the job linked and open.
+
+## 2026-12-26 MRF Job Position Title and Submissions columns
+
+- Commit 7b53072. Migration 042 applied: every MRF form has a locked "Job Position Title" question (required, open-ended, first). New forms get it automatically.
+- Submissions has a Job Title column; the Assignment column was removed (the review window still shows Assignment).
+- Requests sent before 042 on Head Office have no title and show a dash.
+- User checked in the browser: new form includes the question, removal refused, editor shows Locked, Job Title column.
+- Not tested: edit and reorder refusals; a new portal submission with a title; recruiter view of the column.
+
+Next (approved): link jobs to MRFs, now migration 043. The job form's MRF picker shows the job title; requests without one show classification and submitter instead.
