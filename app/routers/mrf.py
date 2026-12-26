@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.timeutil import to_app_tz
+from app.routers.admin_mrf import _position_titles
 from app.models import (
     MrfForm,
     MrfFormQuestion,
@@ -262,10 +263,12 @@ async def list_my_requests(
             .limit(page_size)
         )
     ).all()
+    titles = await _position_titles(db, [r.id for r, _ in rows])
     return {
         "data": [
             {
                 "id": r.id,
+                "position_title": titles.get(r.id),
                 "form_name": form_name,
                 "assignment": r.assignment,
                 "created_at": r.created_at,

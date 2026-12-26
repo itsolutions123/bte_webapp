@@ -6,7 +6,7 @@
     <title>MRF Portal - My Requests</title>
     <link rel="icon" type="image/png" href="/static/images/logo2.png">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link href="/static/mrf-portal.css?v=20261226c" rel="stylesheet">
+    <link href="/static/mrf-portal.css?v=20261226d" rel="stylesheet">
 </head>
 <body class="mrf-app-body">
     <!-- SHELL (section 8): placeholder content only, except the footer name and avatar, which come from GET /api/v1/mrf/me. No session check. The table is filled from GET /api/v1/mrf/requests (part 78). Search and filter do nothing yet. New request links to /mrf/forms. The logout icon calls POST /api/v1/mrf/logout. The Forms link opens /mrf/forms. -->
@@ -49,15 +49,16 @@
             <table class="mrf-table">
                 <thead>
                     <tr>
-                        <th>FORM</th>
+                        <th>POSITION</th>
                         <th>ASSIGNMENT</th>
                         <th>SUBMITTED</th>
                         <th>STATUS</th>
+                        <th aria-label="Open"></th>
                     </tr>
                 </thead>
                 <tbody id="mrf-requests-body">
                     <tr>
-                        <td colspan="4" class="mrf-empty">Nothing here yet</td>
+                        <td colspan="5" class="mrf-empty">Nothing here yet</td>
                     </tr>
                 </tbody>
             </table>
@@ -92,7 +93,7 @@
             tbody.textContent = "";
             var tr = document.createElement("tr");
             var td = document.createElement("td");
-            td.colSpan = 4;
+            td.colSpan = 5;
             td.className = "mrf-empty";
             td.textContent = text;
             tr.appendChild(td);
@@ -119,7 +120,7 @@
                 var opener = document.createElement("button");
                 opener.type = "button";
                 opener.className = "mrf-row-open";
-                opener.textContent = item.form_name;
+                opener.textContent = item.position_title || item.form_name;
                 addCell(tr, "").appendChild(opener);
                 tr.className = "mrf-row-link";
                 tr.addEventListener("click", function () { window.openMrfReview(item.id); });
@@ -137,6 +138,7 @@
                     remarks.textContent = "Remarks: " + item.remarks;
                     statusCell.appendChild(remarks);
                 }
+                addCell(tr, "\u203A").className = "mrf-arrow";
                 tbody.appendChild(tr);
             });
         }

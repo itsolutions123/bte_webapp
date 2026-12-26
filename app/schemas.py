@@ -592,8 +592,12 @@ class MrfRequestListItem(BaseModel):
     remarks: Optional[str] = None
 
 
+class MrfPortalRequestListItem(MrfRequestListItem):
+    position_title: Optional[str] = None
+
+
 class MrfRequestListResponse(BaseModel):
-    data: List[MrfRequestListItem]
+    data: List[MrfPortalRequestListItem]
     total: int
     page: int
     page_size: int
