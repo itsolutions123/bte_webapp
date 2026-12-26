@@ -116,10 +116,10 @@
                 <div class="ho-grid ho-half">
                     <section class="ho-card">
                         <h2>Pipeline</h2>
-                        <div class="ho-step"><span>Applied</span><span>—</span></div>
-                        <div class="ho-step mid"><span>Candidate</span><span>—</span></div>
-                        <div class="ho-step end"><span>Hired</span><span>—</span></div>
-                        <div class="ho-muted text-center">Pooled <b>—</b> &nbsp; Failed <b>—</b></div>
+                        <div class="ho-step"><span>Applied</span><span id="ho-pipe-applied">—</span></div>
+                        <div class="ho-step mid"><span>Candidate</span><span id="ho-pipe-candidate">—</span></div>
+                        <div class="ho-step end"><span>Hired</span><span id="ho-pipe-hired">—</span></div>
+                        <div class="ho-muted text-center">Pooled <b id="ho-pipe-pooled">—</b> &nbsp; Failed <b id="ho-pipe-failed">—</b></div>
                     </section>
                     <section class="ho-card">
                         <h2>Positions filled by unit</h2>
@@ -213,6 +213,21 @@
         });
         loadStalled();
         setInterval(() => { if (!document.hidden) loadStalled(); }, 60000);
+
+        async function loadPipeline() {
+            try {
+                const res = await fetch('/api/v1/admin/hiring-pipeline');
+                if (!res.ok) return;
+                const data = await res.json();
+                for (const key of ['applied', 'candidate', 'hired', 'pooled', 'failed']) {
+                    if (Number.isInteger(data[key])) document.getElementById('ho-pipe-' + key).textContent = data[key];
+                }
+            } catch (err) {
+                console.error('Failed to load pipeline:', err);
+            }
+        }
+        loadPipeline();
+        setInterval(() => { if (!document.hidden) loadPipeline(); }, 60000);
     </script>
 </body>
 </html>

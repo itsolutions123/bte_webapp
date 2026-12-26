@@ -826,3 +826,11 @@ class StalledCandidatesResponse(BaseModel):
 
 class StalledDaysUpdate(BaseModel):
     days: int = Field(..., strict=True, ge=1, le=90)
+
+
+class HiringPipelineResponse(BaseModel):
+    applied: int
+    candidate: int
+    hired: int
+    pooled: int
+    failed: int

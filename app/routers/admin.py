@@ -44,7 +44,7 @@ from app.schemas import (
     CandidateEventItem, CandidateEventListResponse,
     CandidateTagItem, CandidateTagCreate,
     CandidateNoteItem, CandidateNoteListResponse, CandidateNoteCreate,
-    StalledCandidatesResponse, StalledDaysUpdate,
+    StalledCandidatesResponse, StalledDaysUpdate, HiringPipelineResponse,
 )
 
 router = APIRouter()
@@ -1963,3 +1963,22 @@ async def update_stalled_days(
     await db.commit()
     response.headers["Cache-Control"] = "no-store"
     return await _stalled_summary(db, payload.days)
+
+
+@router.get("/hiring-pipeline", response_model=HiringPipelineResponse)
+async def get_hiring_pipeline(response: Response, db: AsyncSession = Depends(get_db)):
+    # Cumulative funnel over all applications (docs/API_CONTRACT.md). candidates.application_id is unique, so the join adds no rows.
+    hired = Application.status == "HIRED"
+    row = (await db.execute(
+        select(
+            func.count().label("applied"),
+            func.count().filter(or_(Candidate.id.is_not(None), hired)).label("candidate"),
+            func.count().filter(hired).label("hired"),
+            func.count().filter(Application.status == "POOLING").label("pooled"),
+            func.count().filter(Application.status == "FAILED").label("failed"),
+        )
+        .select_from(Application)
+        .outerjoin(Candidate, Candidate.application_id == Application.id)
+    )).one()
+    response.headers["Cache-Control"] = "no-store"
+    return HiringPipelineResponse(**row._mapping)
