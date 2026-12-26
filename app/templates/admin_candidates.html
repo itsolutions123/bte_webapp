@@ -526,7 +526,7 @@
             </div>
             <details class="cand-card">
                 <summary style="cursor: pointer;"><span class="detail-fields-title">Activity</span></summary>
-                <div id="cand-activity" style="max-height: 16rem; overflow-y: auto;" tabindex="0"></div>
+                <div id="cand-activity" class="pe-3" style="max-height: 16rem; overflow-y: auto;" tabindex="0"></div>
             </details>
             <button type="button" class="btn btn-outline-secondary fw-bold w-100 cand-back" id="cand-back-btn">Move back to Applicants</button>
         </div>
@@ -746,35 +746,61 @@
             if (e.event_type === 'stage_changed') return who + ' moved to ' + stageTitle(e.to_stage);
             if (e.event_type === 'locked') return who + ' locked the candidate';
             if (e.event_type === 'unlocked') return who + ' unlocked the candidate';
+            if (e.event_type === 'note_edited') return who + ' edited a note';
+            if (e.event_type === 'note_deleted') return who + ' deleted a note';
             return who + ' ' + e.event_type;
         }
-        function loadEvents(id) {
-            var token = ++eventsToken;
+        function loadEvents(id, page) {
+            page = page || 1;
+            var token = page === 1 ? ++eventsToken : eventsToken;
             var listEl = document.getElementById('cand-activity');
             var lastEl = document.getElementById('cand-last-moved');
-            listEl.textContent = 'Loading...';
-            lastEl.textContent = '';
-            fetch('/api/v1/admin/candidates/' + encodeURIComponent(id) + '/events', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+            if (page === 1) { listEl.textContent = 'Loading...'; lastEl.textContent = ''; }
+            fetch('/api/v1/admin/candidates/' + encodeURIComponent(id) + '/events?page=' + page, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
                 .then(function (r) {
                     if (!r.ok) throw new Error('HTTP ' + r.status);
                     return r.json();
                 })
                 .then(function (body) {
                     if (token !== eventsToken) return;
-                    listEl.textContent = body.data.length ? '' : 'No recorded activity yet';
+                    var old = listEl.querySelector('.cand-events-more');
+                    if (old) old.remove();
+                    if (page === 1) listEl.textContent = body.data.length ? '' : 'No recorded activity yet';
                     body.data.forEach(function (e) {
-                        var row = el('div', 'd-flex justify-content-between gap-3 small mt-2');
+                        if (listEl.querySelector('[data-event="' + e.id + '"]')) return;
+                        var item = el('div', 'mt-2 small', '');
+                        item.setAttribute('data-event', e.id);
+                        var row = el('div', 'd-flex justify-content-between gap-3', '');
                         row.appendChild(el('span', '', eventText(e)));
                         row.appendChild(el('span', 'text-muted text-nowrap', formatWhen(e.created_at)));
-                        listEl.appendChild(row);
+                        item.appendChild(row);
+                        if (e.note_body) {
+                            var more = el('details', 'text-muted', '');
+                            more.appendChild(el('summary', '', e.event_type === 'note_edited' ? 'Show text before the edit' : 'Show deleted text'));
+                            var text = el('div', 'text-break', e.note_body);
+                            text.style.whiteSpace = 'pre-wrap';
+                            more.appendChild(text);
+                            item.appendChild(more);
+                        }
+                        listEl.appendChild(item);
                     });
-                    if (body.total > body.data.length) listEl.appendChild(el('div', 'text-muted small mt-2', 'Showing the latest ' + body.data.length + ' of ' + body.total));
-                    var move = body.data.filter(function (e) { return e.event_type !== 'locked' && e.event_type !== 'unlocked'; })[0];
-                    lastEl.textContent = move ? 'Last moved by ' + (move.actor_name || 'Unknown user') + ' \u00b7 ' + formatWhen(move.created_at) : 'No recorded moves yet';
+                    if (body.data.length && page * 20 < body.total) {
+                        var btn = el('button', 'btn btn-sm btn-outline-secondary mt-2 cand-events-more', 'Show more');
+                        btn.type = 'button';
+                        btn.addEventListener('click', function () { btn.disabled = true; loadEvents(id, page + 1); });
+                        listEl.appendChild(btn);
+                    }
+                    if (page === 1) {
+                        var move = body.last_move;
+                        lastEl.textContent = move ? 'Last moved by ' + (move.actor_name || 'Unknown user') + ' \u00b7 ' + formatWhen(move.created_at) : 'No recorded moves yet';
+                    }
                 })
                 .catch(function () {
                     if (token !== eventsToken) return;
-                    listEl.textContent = 'Could not load activity';
+                    if (page === 1) { listEl.textContent = 'Could not load activity'; return; }
+                    var again = listEl.querySelector('.cand-events-more');
+                    if (again) again.disabled = false;
+                    showPanelMsg('Could not load more activity');
                 });
         }
         var lockBtn = document.getElementById('cand-lock-btn');
@@ -905,6 +931,73 @@
             noteMore.hidden = true;
             notesEl.textContent = 'Loading...';
         }
+        function changeNote(id, noteId, options, button) {
+            button.disabled = true;
+            showPanelMsg('');
+            fetch(notesUrl(id) + '/' + encodeURIComponent(noteId), options)
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    if (!current || current.id !== id) return;
+                    loadNotes(id, 1);
+                    loadEvents(id);
+                })
+                .catch(function (err) {
+                    button.disabled = false;
+                    if (current && current.id === id) showPanelMsg('Could not change the note: ' + err.message);
+                });
+        }
+        function smallButton(label, cls, onClick) {
+            var btn = el('button', 'btn btn-sm me-2 mt-1 ' + cls, label);
+            btn.type = 'button';
+            btn.addEventListener('click', onClick);
+            return btn;
+        }
+        function confirmNoteDelete(onOk) {
+            var dlg = document.createElement('dialog');
+            dlg.className = 'border-0 rounded-4 shadow p-4';
+            dlg.style.maxWidth = '24rem';
+            dlg.setAttribute('aria-labelledby', 'cand-note-del-title');
+            dlg.innerHTML = '<h5 class="fw-bold mb-2" id="cand-note-del-title">Delete this note?</h5>'
+                + '<p class="text-muted small mb-3">Its text will stay visible in Activity.</p>'
+                + '<div class="d-flex justify-content-end gap-2">'
+                + '<button type="button" class="btn btn-outline-secondary" data-act="cancel">Cancel</button>'
+                + '<button type="button" class="btn btn-danger fw-bold" data-act="ok">Delete note</button></div>';
+            dlg.addEventListener('keydown', function (e) { e.stopPropagation(); });
+            dlg.addEventListener('click', function (e) { e.stopPropagation(); });
+            dlg.querySelector('[data-act="cancel"]').addEventListener('click', function () { dlg.close(); });
+            dlg.querySelector('[data-act="ok"]').addEventListener('click', function () { dlg.close(); onOk(); });
+            dlg.addEventListener('close', function () { dlg.remove(); });
+            document.body.appendChild(dlg);
+            dlg.showModal();
+        }
+        function noteRow(id, n) {
+            var row = el('div', 'cand-note', '');
+            row.appendChild(el('div', 'small text-muted', (n.author_name || 'Unknown user') + ' \u00b7 ' + formatWhen(n.created_at) + (n.edited_at ? ' \u00b7 edited ' + formatWhen(n.edited_at) : '')));
+            var view = el('div', '', '');
+            view.appendChild(el('div', 'cand-note-body', n.body));
+            row.appendChild(view);
+            if (!n.can_edit) return row;
+            var form = el('div', '', '');
+            form.hidden = true;
+            var box = el('textarea', 'form-control', '');
+            box.rows = 3;
+            box.maxLength = 2000;
+            form.appendChild(box);
+            var save = smallButton('Save changes', 'btn-dark', function () {
+                var text = box.value.trim();
+                if (!text) return;
+                changeNote(id, n.id, { method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ body: text }) }, save);
+            });
+            form.appendChild(save);
+            form.appendChild(smallButton('Cancel', 'btn-outline-secondary', function () { form.hidden = true; view.hidden = false; }));
+            view.appendChild(smallButton('Edit', 'btn-outline-secondary', function () { box.value = n.body; view.hidden = true; form.hidden = false; box.focus(); }));
+            var del = smallButton('Delete', 'btn-outline-danger', function () {
+                confirmNoteDelete(function () { changeNote(id, n.id, { method: 'DELETE', credentials: 'same-origin' }, del); });
+            });
+            view.appendChild(del);
+            row.appendChild(form);
+            return row;
+        }
         function loadNotes(id, page) {
             var mine = ++notesToken;
             noteMore.disabled = true;
@@ -921,12 +1014,7 @@
                     notes = notes.concat(body.data.filter(function (n) { return !seen[n.id]; }));
                     notesPage = page;
                     notesEl.textContent = notes.length ? '' : 'No notes yet';
-                    notes.forEach(function (n) {
-                        var row = el('div', 'cand-note', '');
-                        row.appendChild(el('div', 'small text-muted', (n.author_name || 'Unknown user') + ' \u00b7 ' + formatWhen(n.created_at)));
-                        row.appendChild(el('div', 'cand-note-body', n.body));
-                        notesEl.appendChild(row);
-                    });
+                    notes.forEach(function (n) { notesEl.appendChild(noteRow(id, n)); });
                     noteMore.hidden = !body.data.length || notes.length >= body.total;
                     noteMore.disabled = false;
                 })

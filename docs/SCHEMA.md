@@ -305,7 +305,7 @@ ADDED 2026-11-27 (migration 033, migrations/033_mrf_recruiter_points.sql, APPLIE
 - `mrf_users.google_sub`: new, String, nullable, unique index `idx_mrf_users_google_sub`.
 
 ## candidate_events (migration 035)
-Candidate activity history; the app only adds rows. Columns: `id`, `application_id` (FK applications, cascade delete), `actor_id` (FK users, set null), `event_type` (`moved_to_candidates`, `stage_changed`, `moved_back`, `locked`, `unlocked`), `from_stage`, `to_stage`, `created_at`. Index: (`application_id`, `created_at` DESC). Tied to the application so history survives moving back.
+Candidate activity history; the app only adds rows. Migration 039 (APPLIED 2026-12-26) adds `note_body` (VARCHAR(2000), null), the earlier or deleted note text, and the `event_type` values `note_edited` and `note_deleted`. Columns: `id`, `application_id` (FK applications, cascade delete), `actor_id` (FK users, set null), `event_type` (`moved_to_candidates`, `stage_changed`, `moved_back`, `locked`, `unlocked`), `from_stage`, `to_stage`, `created_at`. Index: (`application_id`, `created_at` DESC). Tied to the application so history survives moving back.
 
 ## candidates: lock columns (migration 036)
 `locked_at` (TIMESTAMPTZ, null = not locked) and `locked_by_id` (FK users, set null). `locked_at` alone decides whether a candidate is locked.
@@ -314,4 +314,4 @@ Candidate activity history; the app only adds rows. Columns: `id`, `application_
 APPLIED 2026-12-26, confirmed with \d candidate_tags. Columns: `id`, `application_id` (FK applications, cascade delete), `name` (VARCHAR(30), not null, not blank), `created_by_id` (FK users, nullable, set null), `created_at`. Unique index `uq_candidate_tags_app_name` on (`application_id`, `lower(name)`): no case-insensitive duplicates, and it also serves lookups by `application_id`. Tied to the application so tags survive moving back.
 
 ## candidate_notes (migration 038)
-APPLIED 2026-12-26, confirmed with \d candidate_notes. Columns: `id`, `application_id` (FK applications, cascade delete), `body` (VARCHAR(2000), not null, not blank), `created_by_id` (FK users, nullable, set null), `created_at`. Index `idx_candidate_notes_app_created` on (`application_id`, `created_at` DESC). The app only adds rows. Tied to the application so notes survive moving back.
+APPLIED 2026-12-26, confirmed with \d candidate_notes. Columns: `id`, `application_id` (FK applications, cascade delete), `body` (VARCHAR(2000), not null, not blank), `created_by_id` (FK users, nullable, set null), `created_at`. Index `idx_candidate_notes_app_created` on (`application_id`, `created_at` DESC). Tied to the application so notes survive moving back. Migration 039 (APPLIED 2026-12-26) adds `edited_at` (TIMESTAMPTZ, null = never edited). The author or a SUPERADMIN may edit a note or delete it; delete removes the row.

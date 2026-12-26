@@ -175,6 +175,7 @@ class CandidateEvent(Base):
     event_type = Column(String, nullable=False)
     from_stage = Column(String, nullable=True)
     to_stage = Column(String, nullable=True)
+    note_body = Column(String(2000), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utc_now, server_default=func.now())
 
 class CandidateTag(Base):
@@ -192,6 +193,7 @@ class CandidateNote(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid())
     application_id = Column(UUID(as_uuid=True), ForeignKey("applications.id", ondelete="CASCADE"), nullable=False)
     body = Column(String(2000), nullable=False)
+    edited_at = Column(DateTime(timezone=True), nullable=True)
     created_by_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utc_now, server_default=func.now())
 

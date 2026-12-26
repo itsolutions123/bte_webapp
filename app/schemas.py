@@ -130,6 +130,8 @@ class CandidateNoteItem(BaseModel):
     body: str
     author_name: Optional[str] = None
     created_at: datetime
+    edited_at: Optional[datetime] = None
+    can_edit: bool = False
 
 
 class CandidateNoteListResponse(BaseModel):
@@ -807,8 +809,10 @@ class CandidateEventItem(BaseModel):
     to_stage: Optional[str] = None
     actor_name: Optional[str] = None
     created_at: _datetime
+    note_body: Optional[str] = None
 
 
 class CandidateEventListResponse(BaseModel):
     data: List[CandidateEventItem]
     total: int
+    last_move: Optional[CandidateEventItem] = None

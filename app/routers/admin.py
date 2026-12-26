@@ -1034,6 +1034,18 @@ async def list_candidate_assignees(
 
 # docs/API_CONTRACT.md, PATCH /api/v1/admin/candidates/{candidate_id} (stage and/or assignee).
 # docs/API_CONTRACT.md, GET /api/v1/admin/candidates/{candidate_id}/events.
+def _event_item(event, user):
+    return CandidateEventItem(
+        id=event.id,
+        event_type=event.event_type,
+        from_stage=event.from_stage,
+        to_stage=event.to_stage,
+        actor_name=_user_display_name(user) if user is not None else None,
+        created_at=to_app_tz(event.created_at),
+        note_body=event.note_body,
+    )
+
+
 @router.get("/candidates/{candidate_id}/events", response_model=CandidateEventListResponse)
 async def list_candidate_events(
     candidate_id: uuid.UUID,
@@ -1054,18 +1066,16 @@ async def list_candidate_events(
         .offset((page - 1) * limit)
         .limit(limit)
     )).all()
-    items = [
-        CandidateEventItem(
-            id=event.id,
-            event_type=event.event_type,
-            from_stage=event.from_stage,
-            to_stage=event.to_stage,
-            actor_name=_user_display_name(user) if user is not None else None,
-            created_at=to_app_tz(event.created_at),
-        )
-        for event, user in rows
-    ]
-    return CandidateEventListResponse(data=items, total=total)
+    items = [_event_item(event, user) for event, user in rows]
+    move = (await db.execute(
+        select(CandidateEvent, User)
+        .outerjoin(User, User.id == CandidateEvent.actor_id)
+        .where(match, CandidateEvent.event_type.in_(("moved_to_candidates", "stage_changed", "moved_back")))
+        .order_by(CandidateEvent.created_at.desc(), CandidateEvent.id)
+        .limit(1)
+    )).first()
+    last_move = _event_item(*move) if move else None
+    return CandidateEventListResponse(data=items, total=total, last_move=last_move)
 
 async def _user_names(db, user_ids):
     ids = [i for i in user_ids if i is not None]
@@ -1161,6 +1171,7 @@ async def list_candidate_notes(
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     candidate = await db.get(Candidate, candidate_id)
     if candidate is None:
@@ -1178,7 +1189,9 @@ async def list_candidate_notes(
     authors = await _user_names(db, [n.created_by_id for n in notes])
     data = [
         CandidateNoteItem(id=n.id, body=n.body, author_name=authors.get(n.created_by_id),
-                          created_at=to_app_tz(n.created_at))
+                          created_at=to_app_tz(n.created_at),
+                          edited_at=to_app_tz(n.edited_at) if n.edited_at else None,
+                          can_edit=n.created_by_id == current_user.id or current_user.role == ROLE_SUPERADMIN)
         for n in notes
     ]
     return CandidateNoteListResponse(data=data, total=total)
@@ -1192,10 +1205,55 @@ async def add_candidate_note(candidate_id: uuid.UUID, body: CandidateNoteCreate,
     note = CandidateNote(id=uuid.uuid4(), application_id=candidate.application_id, body=body.body,
                          created_by_id=current_user.id, created_at=datetime.now(timezone.utc))
     item = CandidateNoteItem(id=note.id, body=note.body, author_name=_user_display_name(current_user),
-                             created_at=to_app_tz(note.created_at))
+                             created_at=to_app_tz(note.created_at), can_edit=True)
     db.add(note)
     await db.commit()
     return item
+
+
+async def _own_note(db, candidate_id, note_id, user):
+    candidate = await db.get(Candidate, candidate_id)
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="candidate not found")
+    note = (await db.execute(
+        select(CandidateNote)
+        .where(CandidateNote.id == note_id, CandidateNote.application_id == candidate.application_id)
+        .with_for_update()
+    )).scalar_one_or_none()
+    if note is None:
+        raise HTTPException(status_code=404, detail="note not found")
+    if note.created_by_id != user.id and user.role != ROLE_SUPERADMIN:
+        raise HTTPException(status_code=403, detail="not your note")
+    return note
+
+
+@router.patch("/candidates/{candidate_id}/notes/{note_id}", response_model=CandidateNoteItem)
+async def edit_candidate_note(candidate_id: uuid.UUID, note_id: uuid.UUID, body: CandidateNoteCreate, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    note = await _own_note(db, candidate_id, note_id, current_user)
+    changed = body.body != note.body
+    if changed:
+        db.add(CandidateEvent(application_id=note.application_id, actor_id=current_user.id,
+                              event_type="note_edited", note_body=note.body))
+        note.body = body.body
+        note.edited_at = datetime.now(timezone.utc)
+    authors = await _user_names(db, [note.created_by_id])
+    item = CandidateNoteItem(id=note.id, body=note.body, author_name=authors.get(note.created_by_id),
+                             created_at=to_app_tz(note.created_at),
+                             edited_at=to_app_tz(note.edited_at) if note.edited_at else None,
+                             can_edit=True)
+    if changed:
+        await db.commit()
+    return item
+
+
+@router.delete("/candidates/{candidate_id}/notes/{note_id}", status_code=204)
+async def delete_candidate_note(candidate_id: uuid.UUID, note_id: uuid.UUID, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    note = await _own_note(db, candidate_id, note_id, current_user)
+    db.add(CandidateEvent(application_id=note.application_id, actor_id=current_user.id,
+                          event_type="note_deleted", note_body=note.body))
+    await db.delete(note)
+    await db.commit()
+    return Response(status_code=204)
 
 @router.delete("/candidates/{candidate_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def remove_candidate(candidate_id: uuid.UUID, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
