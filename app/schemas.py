@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic import BaseModel, EmailStr, UUID4, Json, StrictBool, constr
 from typing import List, Optional, Dict, Any
 from datetime import datetime
@@ -816,3 +817,12 @@ class CandidateEventListResponse(BaseModel):
     data: List[CandidateEventItem]
     total: int
     last_move: Optional[CandidateEventItem] = None
+
+
+class StalledCandidatesResponse(BaseModel):
+    days: int
+    count: int
+
+
+class StalledDaysUpdate(BaseModel):
+    days: int = Field(..., strict=True, ge=1, le=90)

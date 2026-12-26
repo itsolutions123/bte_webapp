@@ -30,6 +30,11 @@
         .ho-tile small { display: block; font-weight: 400; color: #d6d1c2; }
         a.ho-tile { color: #fff; text-decoration: none; }
         a.ho-tile:hover, a.ho-tile:focus-visible { color: #fff; border-color: #e8c65a; }
+        .ho-link { display: block; color: #fff; text-decoration: none; }
+        .ho-link:hover { color: #e8c65a; }
+        .ho-days { margin-top: 10px; font-size: 13px; font-weight: 400; color: #d6d1c2; }
+        .ho-days input { width: 58px; margin: 0 4px; border-radius: 6px; border: 0; padding: 2px 6px; }
+        .ho-days button { border-radius: 6px; border: 0; padding: 2px 10px; font-weight: 700; background: #e8c65a; color: #171717; }
         .ho-big { font-size: 40px; font-weight: 800; }
         .ho-bars { display: flex; gap: 10px; align-items: flex-end; height: 80px; }
         .ho-bars span { flex: 1; height: 20%; border-radius: 6px 6px 0 0; background: #efebdd; }
@@ -70,7 +75,18 @@
                         </div>
                         <div class="ho-tiles">
                             <a class="ho-tile" href="/admin/applicants"><b id="ho-new">—</b>New applicants<small>Review now →</small></a>
-                            <div class="ho-tile"><b>—</b>Stalled candidates<small>Follow up →</small></div>
+                            <div class="ho-tile">
+                                <a class="ho-link" href="/admin/candidates"><b id="ho-stalled">—</b>Stalled candidates<small>Follow up →</small></a>
+                                {% if pill_role|upper in ['SUPERADMIN', 'MANAGER'] %}
+                                <form class="ho-days" id="ho-days-form">
+                                    <label>No movement for <input type="number" id="ho-days" min="1" max="90" step="1" required> days</label>
+                                    <button type="submit">Save</button>
+                                    <span id="ho-days-msg" role="status"></span>
+                                </form>
+                                {% else %}
+                                <div class="ho-days">No movement for <span id="ho-days-text">—</span> days</div>
+                                {% endif %}
+                            </div>
                             <a class="ho-tile" id="ho-mrf-tile" href="/admin/mrf/submissions"><b id="ho-mrf">—</b>Open MRFs<small>View →</small></a>
                         </div>
                     </section>
@@ -152,6 +168,51 @@
         }
         loadOpenMrfs();
         setInterval(() => { if (!document.hidden) loadOpenMrfs(); }, 60000);
+
+        let stalledRequest = 0;
+        function showStalled(data) {
+            document.getElementById('ho-stalled').textContent = data.count;
+            const text = document.getElementById('ho-days-text');
+            if (text) text.textContent = data.days;
+            const input = document.getElementById('ho-days');
+            // keep a value the user is still typing
+            if (input && (input.dataset.saved === undefined || input.value === input.dataset.saved)) {
+                input.value = input.dataset.saved = String(data.days);
+            }
+        }
+        async function loadStalled() {
+            const mine = ++stalledRequest;
+            try {
+                const res = await fetch('/api/v1/admin/stalled-candidates');
+                if (!res.ok) return;
+                const data = await res.json();
+                if (mine === stalledRequest) showStalled(data);
+            } catch (err) {
+                console.error('Failed to load stalled candidates:', err);
+            }
+        }
+        document.getElementById('ho-days-form')?.addEventListener('submit', async event => {
+            event.preventDefault();
+            const input = document.getElementById('ho-days');
+            const msg = document.getElementById('ho-days-msg');
+            const mine = ++stalledRequest;
+            try {
+                const res = await fetch('/api/v1/admin/stalled-candidates/days', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ days: Number(input.value) })
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                input.dataset.saved = input.value;
+                if (mine === stalledRequest) showStalled(data);
+                msg.textContent = 'Saved';
+            } catch (err) {
+                msg.textContent = 'Not saved';
+            }
+        });
+        loadStalled();
+        setInterval(() => { if (!document.hidden) loadStalled(); }, 60000);
     </script>
 </body>
 </html>

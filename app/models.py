@@ -377,3 +377,11 @@ class MrfRecruiterPoints(Base):
     points = Column(Integer, nullable=False)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=utc_now)
     updated_by_user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+class HiringSetting(Base):
+    # docs/SCHEMA.md "hiring_settings" (migration 040). Exactly one row, id 1.
+    __tablename__ = "hiring_settings"
+    id = Column(Integer, primary_key=True)
+    stalled_days = Column(Integer, nullable=False, default=7)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=utc_now)
+    updated_by_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)

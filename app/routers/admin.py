@@ -7,7 +7,7 @@ import re
 import uuid
 from pathlib import Path
 from urllib.parse import quote
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, or_, literal, update
 from sqlalchemy.exc import IntegrityError
@@ -20,7 +20,7 @@ from app.routers.admin_metrics import _resolve_metrics_period
 from app.database import get_db
 from app.timeutil import to_app_tz, APP_TIMEZONE
 from app.html_clean import clean_rich_text
-from app.models import Application, Applicant, Candidate, User, CandidateEvent, CandidateTag, CandidateNote
+from app.models import Application, Applicant, Candidate, User, CandidateEvent, CandidateTag, CandidateNote, HiringSetting
 from app.routers.auth import get_current_user, require_roles
 from app.roles import ROLE_SUPERADMIN, ROLE_MANAGER
 from app.models import Brand, BusinessUnit, Job, StatusCount, Parameter, Parameter, Form, JobQuestion, Answer, Answer
@@ -44,6 +44,7 @@ from app.schemas import (
     CandidateEventItem, CandidateEventListResponse,
     CandidateTagItem, CandidateTagCreate,
     CandidateNoteItem, CandidateNoteListResponse, CandidateNoteCreate,
+    StalledCandidatesResponse, StalledDaysUpdate,
 )
 
 router = APIRouter()
@@ -1930,3 +1931,35 @@ async def delete_question(form_id: str, question_id: str, db: AsyncSession = Dep
     await db.delete(question)
     await db.commit()
     return None
+
+
+async def _stalled_summary(db, days):
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    count = (await db.execute(
+        select(func.count()).select_from(Candidate)
+        .where(Candidate.stage != "onboarded", Candidate.stage_changed_at <= cutoff)
+    )).scalar_one()
+    return StalledCandidatesResponse(days=days, count=count)
+
+
+@router.get("/stalled-candidates", response_model=StalledCandidatesResponse)
+async def get_stalled_candidates(response: Response, db: AsyncSession = Depends(get_db)):
+    days = (await db.execute(select(HiringSetting.stalled_days).where(HiringSetting.id == 1))).scalar_one()
+    response.headers["Cache-Control"] = "no-store"
+    return await _stalled_summary(db, days)
+
+
+@router.put("/stalled-candidates/days", response_model=StalledCandidatesResponse)
+async def update_stalled_days(
+    payload: StalledDaysUpdate,
+    response: Response,
+    admin: User = Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER)),
+    db: AsyncSession = Depends(get_db),
+):
+    await db.execute(
+        update(HiringSetting).where(HiringSetting.id == 1)
+        .values(stalled_days=payload.days, updated_at=datetime.now(timezone.utc), updated_by_id=admin.id)
+    )
+    await db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return await _stalled_summary(db, payload.days)

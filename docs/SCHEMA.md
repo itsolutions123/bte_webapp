@@ -315,3 +315,16 @@ APPLIED 2026-12-26, confirmed with \d candidate_tags. Columns: `id`, `applicatio
 
 ## candidate_notes (migration 038)
 APPLIED 2026-12-26, confirmed with \d candidate_notes. Columns: `id`, `application_id` (FK applications, cascade delete), `body` (VARCHAR(2000), not null, not blank), `created_by_id` (FK users, nullable, set null), `created_at`. Index `idx_candidate_notes_app_created` on (`application_id`, `created_at` DESC). Tied to the application so notes survive moving back. Migration 039 (APPLIED 2026-12-26) adds `edited_at` (TIMESTAMPTZ, null = never edited). The author or a SUPERADMIN may edit a note or delete it; delete removes the row.
+
+## hiring_settings (migration 040; APPLIED and verified 2026-12-26)
+
+Company-wide hiring settings. Exactly one row.
+
+| Column | Type | Rules |
+|---|---|---|
+| id | SMALLINT | primary key, always 1 (CHECK) |
+| stalled_days | INTEGER | NOT NULL, default 7, CHECK 1 to 90 |
+| updated_at | TIMESTAMPTZ | NOT NULL, default now() |
+| updated_by_id | UUID | nullable, references users(id), ON DELETE SET NULL |
+
+The same migration adds an index on `candidates(stage_changed_at)`.
