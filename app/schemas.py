@@ -598,6 +598,7 @@ class MrfPortalRequestListItem(MrfRequestListItem):
 
 class MrfRequestListResponse(BaseModel):
     data: List[MrfPortalRequestListItem]
+    status_counts: dict[str, int]
     total: int
     page: int
     page_size: int

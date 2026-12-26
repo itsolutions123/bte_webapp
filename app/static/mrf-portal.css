@@ -291,3 +291,12 @@ button, input, select, textarea { font-family: inherit; }
 /* My Requests: row arrow */
 .mrf-table td.mrf-arrow { width: 32px; color: #8a8578; font-size: 20px; }
 @media (max-width: 600px) { .mrf-table td.mrf-arrow { display: none; } }
+
+/* My Requests: summary cards and status tabs */
+.mrf-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.mrf-stat { padding: 16px 20px; background: var(--mrf-card); border: 1px solid #e8e4d9; border-radius: 14px; }
+.mrf-stat-label { font-size: 13px; color: #6b665a; }
+.mrf-stat-value { font-size: 28px; font-weight: 800; }
+.mrf-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+.mrf-tab { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #4d493f; font-size: 13px; font-weight: 700; cursor: pointer; }
+.mrf-tab[aria-pressed="true"] { background: #17140d; color: #fff; }

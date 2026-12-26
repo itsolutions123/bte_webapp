@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.timeutil import to_app_tz
 from app.routers.admin_mrf import _position_titles
+from app.mrf_lists import MRF_REQUEST_STATUSES
 from app.models import (
     MrfForm,
     MrfFormQuestion,
@@ -246,12 +247,20 @@ async def list_my_requests(
     response: Response,
     page: int = Query(1, ge=1),
     page_size: int = Query(MRF_PORTAL_REQUESTS_DEFAULT_PAGE_SIZE, ge=1, le=MRF_PORTAL_REQUESTS_MAX_PAGE_SIZE),
+    status_filter: str = Query(None, alias="status"),
     user: MrfUser = Depends(get_current_mrf_user),
     db: AsyncSession = Depends(get_db),
 ):
     # The signed-in user's own requests only, newest first (contract, part 64/65). form_name is the form's CURRENT name (part 78, option A).
     response.headers["Cache-Control"] = "no-store"
     flt = (MrfRequest.user_id == user.id,)
+    if status_filter is not None and status_filter not in MRF_REQUEST_STATUSES:
+        raise HTTPException(status_code=422, detail="status must be FOR REVIEW MRF, ON GOING MRF, PARTIALLY CLOSED MRF, CLOSED MRF or CANCELLED MRF")
+    counted = await db.execute(select(MrfRequest.status, func.count()).where(*flt).group_by(MrfRequest.status))
+    status_counts = {value: 0 for value in MRF_REQUEST_STATUSES}
+    status_counts.update(dict(counted.all()))
+    if status_filter is not None:
+        flt += (MrfRequest.status == status_filter,)
     total = (await db.execute(select(func.count()).select_from(MrfRequest).where(*flt))).scalar_one()
     rows = (
         await db.execute(
@@ -277,6 +286,7 @@ async def list_my_requests(
             }
             for r, form_name in rows
         ],
+        "status_counts": status_counts,
         "total": total,
         "page": page,
         "page_size": page_size,

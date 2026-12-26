@@ -6,7 +6,7 @@
     <title>MRF Portal - My Requests</title>
     <link rel="icon" type="image/png" href="/static/images/logo2.png">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link href="/static/mrf-portal.css?v=20261226d" rel="stylesheet">
+    <link href="/static/mrf-portal.css?v=20261226e" rel="stylesheet">
 </head>
 <body class="mrf-app-body">
     <!-- SHELL (section 8): placeholder content only, except the footer name and avatar, which come from GET /api/v1/mrf/me. No session check. The table is filled from GET /api/v1/mrf/requests (part 78). Search and filter do nothing yet. New request links to /mrf/forms. The logout icon calls POST /api/v1/mrf/logout. The Forms link opens /mrf/forms. -->
@@ -39,6 +39,13 @@
             </div>
             <a class="mrf-new-link" href="/mrf/forms">+ New request</a>
         </div>
+        <div class="mrf-stats">
+            <div class="mrf-stat"><div class="mrf-stat-label">All requests</div><div class="mrf-stat-value" data-count="ALL">—</div></div>
+            <div class="mrf-stat"><div class="mrf-stat-label">For review</div><div class="mrf-stat-value" data-count="FOR REVIEW MRF">—</div></div>
+            <div class="mrf-stat"><div class="mrf-stat-label">On going</div><div class="mrf-stat-value" data-count="ON GOING MRF">—</div></div>
+            <div class="mrf-stat"><div class="mrf-stat-label">Cancelled</div><div class="mrf-stat-value" data-count="CANCELLED MRF">—</div></div>
+        </div>
+        <div class="mrf-tabs" id="mrf-tabs" role="group" aria-label="Filter by status"></div>
         <div class="mrf-toolbar">
             <input class="mrf-search" type="search" placeholder="Search requests" aria-label="Search requests">
             <select class="mrf-filter" aria-label="Date range">
@@ -143,9 +150,40 @@
             });
         }
 
+        var activeStatus = "";
+        var latestLoad = 0;
+        var tabs = document.getElementById("mrf-tabs");
+
+        [""].concat(Object.keys(STATUS_BADGES)).forEach(function (value) {
+            var tab = document.createElement("button");
+            tab.type = "button";
+            tab.className = "mrf-tab";
+            tab.textContent = value ? STATUS_BADGES[value][0] : "All";
+            tab.setAttribute("aria-pressed", value === activeStatus ? "true" : "false");
+            tab.addEventListener("click", function () {
+                activeStatus = value;
+                Array.prototype.forEach.call(tabs.children, function (other) {
+                    other.setAttribute("aria-pressed", other === tab ? "true" : "false");
+                });
+                showRow("Loading...");
+                loadRequests();
+            });
+            tabs.appendChild(tab);
+        });
+
+        function showCounts(counts) {
+            var all = Object.keys(counts).reduce(function (sum, key) { return sum + counts[key]; }, 0);
+            Array.prototype.forEach.call(document.querySelectorAll("[data-count]"), function (node) {
+                var key = node.getAttribute("data-count");
+                node.textContent = key === "ALL" ? all : counts[key];
+            });
+        }
+
         async function loadRequests() {
+            var load = ++latestLoad;
             try {
-                var response = await fetch(REQUESTS_URL);
+                var response = await fetch(REQUESTS_URL + (activeStatus ? "&status=" + encodeURIComponent(activeStatus) : ""));
+                if (load !== latestLoad) { return; }
                 if (response.status === 401) {
                     window.location.replace(LOGIN_PAGE);
                     return;
@@ -155,6 +193,8 @@
                     return;
                 }
                 var body = await response.json();
+                if (load !== latestLoad) { return; }
+                showCounts(body.status_counts);
                 if (!body.data || body.data.length === 0) {
                     showRow(EMPTY_TEXT);
                     return;
