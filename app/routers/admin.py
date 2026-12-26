@@ -52,6 +52,8 @@ from app.schemas import (
     DaysToHireMonth, DaysToHireResponse,
 )
 
+from app.schemas import QuestionReorderRequest
+
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
@@ -1925,6 +1927,34 @@ async def update_question(form_id: str, question_id: str, payload: QuestionUpdat
         answer_points=[],
         correct_answer=question.correct_answer,
     )
+
+
+@router.post("/forms/{form_id}/questions/reorder")
+async def reorder_questions(form_id: str, body: QuestionReorderRequest, db: AsyncSession = Depends(get_db)):
+    try:
+        form_uuid = uuid.UUID(form_id)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="form_id must be a valid UUID")
+
+    result = await db.execute(select(Form).where(Form.id == form_uuid).with_for_update())
+    form = result.scalar_one_or_none()
+    if form is None:
+        raise HTTPException(status_code=404, detail="form not found")
+    if form.archived_at is not None:
+        raise HTTPException(status_code=409, detail="form is archived and read-only")
+
+    current_ids = (await db.execute(select(JobQuestion.id).where(JobQuestion.form_id == form_uuid))).scalars().all()
+    if len(body.ordered_ids) != len(current_ids) or set(body.ordered_ids) != set(current_ids):
+        raise HTTPException(status_code=422, detail="ordered_ids must list every question of this form exactly once")
+
+    for position, question_id in enumerate(body.ordered_ids, start=1):
+        await db.execute(
+            update(JobQuestion)
+            .where(JobQuestion.id == question_id, JobQuestion.form_id == form_uuid)
+            .values(display_order=position)
+        )
+    await db.commit()
+    return {"message": "Order updated"}
 
 
 @router.delete("/forms/{form_id}/questions/{question_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -1207,6 +1207,44 @@
             bootstrap.Modal.getOrCreateInstance(modalEl).show();
         };
 
+        const questionListEl = document.getElementById('form-contents-list');
+
+        function updateMoveButtons() {
+            const cards = Array.from(questionListEl.children);
+            cards.forEach(function (card, i) {
+                let box = card.querySelector('.element-moves');
+                if (!box) {
+                    box = document.createElement('div');
+                    box.className = 'element-moves d-flex gap-1';
+                    box.style.cssText = 'position:absolute;left:16px;top:16px;';
+                    [-1, 1].forEach(function (step) {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'btn fw-bold p-0 element-move-btn';
+                        btn.textContent = step < 0 ? '\u2191' : '\u2193';
+                        btn.title = step < 0 ? 'Move question up' : 'Move question down';
+                        btn.setAttribute('aria-label', btn.title);
+                        btn.style.cssText = 'width:28px;height:24px;line-height:1;font-size:14px;border:1px solid #e6d3a0;border-radius:6px;background:#fbf3dc;color:#7a5c00;';
+                        btn.addEventListener('click', function () {
+                            const other = step < 0 ? card.previousElementSibling : card.nextElementSibling;
+                            if (!other) return;
+                            questionListEl.insertBefore(card, step < 0 ? other : other.nextElementSibling);
+                        });
+                        box.appendChild(btn);
+                    });
+                    card.style.position = 'relative';
+                    card.style.setProperty('padding-left', '88px', 'important');
+                    card.appendChild(box);
+                }
+                Array.from(box.children).forEach(function (btn, n) {
+                    btn.disabled = n === 0 ? i === 0 : i === cards.length - 1;
+                    btn.style.opacity = btn.disabled ? '0.35' : '1';
+                });
+            });
+        }
+
+        new MutationObserver(updateMoveButtons).observe(questionListEl, { childList: true });
+
         document.getElementById('form-save-btn').addEventListener('click', async function () {
             const name = document.getElementById('form-name-input').value.trim();
             const errorEl = document.getElementById('form-save-error');
@@ -1268,7 +1306,21 @@
                         return;
                     }
                     card.dataset.saved = '1';
-                    card.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+                    card.dataset.questionId = (await qres.json()).id;
+                    card.querySelectorAll('button:not(.element-move-btn)').forEach(function (b) { b.disabled = true; });
+                }
+                const orderedIds = Array.from(document.getElementById('form-contents-list').children).map(function (c) { return c.dataset.questionId; });
+                if (orderedIds.length > 1) {
+                    const ores = await fetch('/api/v1/admin/forms/' + encodeURIComponent(savedFormId) + '/questions/reorder', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ ordered_ids: orderedIds })
+                    });
+                    if (!ores.ok) {
+                        errorEl.textContent = 'The questions were saved, but the new order was not. Press Save to try again.';
+                        errorEl.classList.remove('d-none');
+                        return;
+                    }
                 }
                 const createdName = savedFormName;
                 bootstrap.Modal.getInstance(modalEl).hide();

@@ -883,3 +883,7 @@ class HiringPositionsResponse(BaseModel):
     positions_total: int
     units: List[HiringUnit]
     unassigned_mrfs: int
+
+
+class QuestionReorderRequest(BaseModel):
+    ordered_ids: list[UUID]
