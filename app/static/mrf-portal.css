@@ -300,3 +300,7 @@ button, input, select, textarea { font-family: inherit; }
 .mrf-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
 .mrf-tab { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #4d493f; font-size: 13px; font-weight: 700; cursor: pointer; }
 .mrf-tab[aria-pressed="true"] { background: #17140d; color: #fff; }
+
+/* My Requests: date range fields */
+.mrf-date { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #6b665a; }
+.mrf-date .mrf-filter { flex: 1; min-width: 0; }

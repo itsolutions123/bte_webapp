@@ -22,6 +22,12 @@ from app.database import get_db
 from app.timeutil import to_app_tz
 from app.routers.admin_mrf import _position_titles
 from app.mrf_lists import MRF_REQUEST_STATUSES
+import datetime as _dt
+from typing import Optional
+from sqlalchemy import or_
+from app.models import MrfFormQuestion, MrfRequestAnswer
+from app.timeutil import APP_TIMEZONE
+from app.routers.admin_mrf import MRF_REQUESTS_DATE_ORDER, MRF_REQUESTS_SEARCH_MAX_LENGTH, MRF_REQUESTS_SEARCH_TOO_LONG
 from app.models import (
     MrfForm,
     MrfFormQuestion,
@@ -248,6 +254,9 @@ async def list_my_requests(
     page: int = Query(1, ge=1),
     page_size: int = Query(MRF_PORTAL_REQUESTS_DEFAULT_PAGE_SIZE, ge=1, le=MRF_PORTAL_REQUESTS_MAX_PAGE_SIZE),
     status_filter: str = Query(None, alias="status"),
+    q: Optional[str] = Query(None),
+    date_from: Optional[_dt.date] = Query(None),
+    date_to: Optional[_dt.date] = Query(None),
     user: MrfUser = Depends(get_current_mrf_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -261,6 +270,29 @@ async def list_my_requests(
     status_counts.update(dict(counted.all()))
     if status_filter is not None:
         flt += (MrfRequest.status == status_filter,)
+    term = (q or "").strip()
+    if len(term) > MRF_REQUESTS_SEARCH_MAX_LENGTH:
+        raise HTTPException(status_code=422, detail=MRF_REQUESTS_SEARCH_TOO_LONG)
+    if date_from is not None and date_to is not None and date_from > date_to:
+        raise HTTPException(status_code=422, detail=MRF_REQUESTS_DATE_ORDER)
+    if date_from is not None:
+        flt += (MrfRequest.created_at >= _dt.datetime.combine(date_from, _dt.time.min, tzinfo=APP_TIMEZONE),)
+    if date_to is not None:
+        flt += (MrfRequest.created_at < _dt.datetime.combine(date_to + _dt.timedelta(days=1), _dt.time.min, tzinfo=APP_TIMEZONE),)
+    if term:
+        escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = "%" + escaped + "%"
+        flt += (
+            or_(
+                MrfRequest.assignment.ilike(pattern, escape="\\"),
+                MrfRequest.form_id.in_(select(MrfForm.id).where(MrfForm.name.ilike(pattern, escape="\\"))),
+                MrfRequest.id.in_(
+                    select(MrfRequestAnswer.request_id)
+                    .join(MrfFormQuestion, MrfFormQuestion.id == MrfRequestAnswer.question_id)
+                    .where(MrfFormQuestion.is_position.is_(True), MrfRequestAnswer.answer.ilike(pattern, escape="\\"))
+                ),
+            ),
+        )
     total = (await db.execute(select(func.count()).select_from(MrfRequest).where(*flt))).scalar_one()
     rows = (
         await db.execute(

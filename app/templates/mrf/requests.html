@@ -6,10 +6,10 @@
     <title>MRF Portal - My Requests</title>
     <link rel="icon" type="image/png" href="/static/images/logo2.png">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link href="/static/mrf-portal.css?v=20261226e" rel="stylesheet">
+    <link href="/static/mrf-portal.css?v=20261226f" rel="stylesheet">
 </head>
 <body class="mrf-app-body">
-    <!-- SHELL (section 8): placeholder content only, except the footer name and avatar, which come from GET /api/v1/mrf/me. No session check. The table is filled from GET /api/v1/mrf/requests (part 78). Search and filter do nothing yet. New request links to /mrf/forms. The logout icon calls POST /api/v1/mrf/logout. The Forms link opens /mrf/forms. -->
+    <!-- SHELL (section 8): placeholder content only, except the footer name and avatar, which come from GET /api/v1/mrf/me. No session check. The table is filled from GET /api/v1/mrf/requests (part 78). New request links to /mrf/forms. The logout icon calls POST /api/v1/mrf/logout. The Forms link opens /mrf/forms. -->
     <aside class="mrf-side">
         <div class="mrf-brand">
             <img src="/static/images/logo2.png" alt="">
@@ -47,10 +47,9 @@
         </div>
         <div class="mrf-tabs" id="mrf-tabs" role="group" aria-label="Filter by status"></div>
         <div class="mrf-toolbar">
-            <input class="mrf-search" type="search" placeholder="Search requests" aria-label="Search requests">
-            <select class="mrf-filter" aria-label="Date range">
-                <option>Date range</option>
-            </select>
+            <input class="mrf-search" id="mrf-search" type="search" placeholder="Search requests" aria-label="Search requests">
+            <label class="mrf-date">From <input class="mrf-filter" id="mrf-date-from" type="date"></label>
+            <label class="mrf-date">To <input class="mrf-filter" id="mrf-date-to" type="date"></label>
         </div>
         <div class="mrf-table-card">
             <table class="mrf-table">
@@ -171,6 +170,28 @@
             tabs.appendChild(tab);
         });
 
+        var searchBox = document.getElementById("mrf-search");
+        var dateFrom = document.getElementById("mrf-date-from");
+        var dateTo = document.getElementById("mrf-date-to");
+        var searchTimer = null;
+
+        searchBox.addEventListener("input", function () {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(loadRequests, 300);
+        });
+        dateFrom.addEventListener("change", function () { loadRequests(); });
+        dateTo.addEventListener("change", function () { loadRequests(); });
+
+        function filterQuery() {
+            var params = new URLSearchParams();
+            if (activeStatus) { params.set("status", activeStatus); }
+            if (searchBox.value.trim()) { params.set("q", searchBox.value.trim()); }
+            if (dateFrom.value) { params.set("date_from", dateFrom.value); }
+            if (dateTo.value) { params.set("date_to", dateTo.value); }
+            var query = params.toString();
+            return query ? "&" + query : "";
+        }
+
         function showCounts(counts) {
             var all = Object.keys(counts).reduce(function (sum, key) { return sum + counts[key]; }, 0);
             Array.prototype.forEach.call(document.querySelectorAll("[data-count]"), function (node) {
@@ -182,10 +203,16 @@
         async function loadRequests() {
             var load = ++latestLoad;
             try {
-                var response = await fetch(REQUESTS_URL + (activeStatus ? "&status=" + encodeURIComponent(activeStatus) : ""));
+                var query = filterQuery();
+                var response = await fetch(REQUESTS_URL + query);
                 if (load !== latestLoad) { return; }
                 if (response.status === 401) {
                     window.location.replace(LOGIN_PAGE);
+                    return;
+                }
+                if (response.status === 422) {
+                    var problem = await response.json();
+                    showRow(typeof problem.detail === "string" ? problem.detail : LOAD_FAILED_TEXT);
                     return;
                 }
                 if (response.status !== 200) {
@@ -196,7 +223,7 @@
                 if (load !== latestLoad) { return; }
                 showCounts(body.status_counts);
                 if (!body.data || body.data.length === 0) {
-                    showRow(EMPTY_TEXT);
+                    showRow(query ? "No matching requests." : EMPTY_TEXT);
                     return;
                 }
                 renderRows(body.data);
