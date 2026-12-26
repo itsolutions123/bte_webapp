@@ -225,8 +225,9 @@ async def serve_mrf_wizard_page(request: Request, form_id: str):
     )
 
 @app.get("/admin/home", include_in_schema=False, dependencies=[Depends(require_page_session)])
-async def serve_admin_dashboard(request: Request):
-    return templates.TemplateResponse(request=request, name="admin.html", context=admin_sidebar_context(request), headers=NO_STORE)
+async def serve_admin_dashboard(request: Request, preview: str = ""):
+    name = "admin_home_preview.html" if preview == "1" else "admin.html"
+    return templates.TemplateResponse(request=request, name=name, context=admin_sidebar_context(request), headers=NO_STORE)
 
 @app.get("/admin/archive", include_in_schema=False, dependencies=[Depends(require_page_session)])
 async def serve_admin_archive(request: Request):

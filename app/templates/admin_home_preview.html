@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BTE Careers - Hiring overview (preview)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="/static/admin-sidebar.css" rel="stylesheet">
+    <style>
+        body { background: #f5f4ef; color: #171717; font-family: Nunito, sans-serif; }
+        .ho-main { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; }
+        .ho-main h1 { margin: 0; font-size: 30px; font-weight: 800; }
+        .ho-main h1::after { content: ""; display: block; width: 36px; height: 3px; background: #c9a227; margin-top: 6px; }
+        .ho-main h2 { margin: 0; font-size: 17px; font-weight: 800; }
+        .ho-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .ho-btn { font-weight: 700; background: #fff; border: 1px solid #d9d5c8; border-radius: 10px; min-height: 44px; padding: 0 16px; color: #171717; opacity: .6; }
+        .ho-tag { font-size: 12px; background: #f8efd0; color: #6b5300; border-radius: 20px; padding: 3px 10px; vertical-align: middle; }
+        .ho-muted { color: #5c584f; }
+        .ho-grid { display: grid; gap: 16px; }
+        .ho-top { grid-template-columns: 2fr 1fr; }
+        .ho-jobs { grid-template-columns: repeat(4, 1fr); }
+        .ho-half { grid-template-columns: 1fr 1fr; }
+        .ho-card { background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 6px 20px rgba(60, 48, 10, .07); display: flex; flex-direction: column; gap: 10px; }
+        .ho-banner { border-radius: 20px; padding: 22px; color: #fff; background: linear-gradient(120deg, #141414 55%, #4a3b12); display: flex; flex-direction: column; gap: 14px; }
+        .ho-banner h2 { font-size: 22px; }
+        .ho-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .ho-tile { background: rgba(255, 255, 255, .09); border: 1px solid rgba(255, 255, 255, .16); border-radius: 14px; padding: 14px 16px; font-weight: 800; }
+        .ho-tile b { display: block; font-size: 34px; color: #e8c65a; line-height: 1.1; }
+        .ho-tile small { display: block; font-weight: 400; color: #d6d1c2; }
+        .ho-big { font-size: 40px; font-weight: 800; }
+        .ho-bars { display: flex; gap: 10px; align-items: flex-end; height: 80px; }
+        .ho-bars span { flex: 1; height: 20%; border-radius: 6px 6px 0 0; background: #efebdd; }
+        .ho-ring { width: 58px; height: 58px; flex: none; border-radius: 50%; border: 8px solid #efebdd; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+        .ho-ring.lg { width: 84px; height: 84px; }
+        .ho-step { margin: 0 auto; width: 100%; border-radius: 10px; padding: 9px 16px; display: flex; justify-content: space-between; font-weight: 800; background: #171717; color: #fff; }
+        .ho-step.mid { width: 76%; background: #4a3b12; }
+        .ho-step.end { width: 52%; background: #d4af37; color: #171717; }
+        .ho-units { display: flex; justify-content: space-around; text-align: center; }
+        .ho-units .ho-ring { margin: 0 auto 8px; }
+        @media (max-width: 1199px) { .ho-jobs { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 991px) {
+            .ho-top, .ho-half { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 575px) {
+            .ho-jobs, .ho-tiles { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    {% set active_page = 'dashboard' %}
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+            {% include '_sidebar.html' %}
+            <main class="col-md-10 px-4 pb-5 ho-main">
+                <div class="ho-row">
+                    <h1>Hiring overview <span class="ho-tag">Preview, no live data</span></h1>
+                    <div class="ho-row">
+                        <button type="button" class="ho-btn" disabled>All brands ▾</button>
+                        <button type="button" class="ho-btn" disabled>All time ▾</button>
+                    </div>
+                </div>
+
+                <div class="ho-grid ho-top">
+                    <section class="ho-banner">
+                        <div>
+                            <h2>Needs you today</h2>
+                        </div>
+                        <div class="ho-tiles">
+                            <div class="ho-tile"><b>—</b>New applicants<small>Review now →</small></div>
+                            <div class="ho-tile"><b>—</b>Stalled candidates<small>Follow up →</small></div>
+                            <div class="ho-tile"><b>—</b>MRFs waiting<small>Decide →</small></div>
+                        </div>
+                    </section>
+                    <section class="ho-card">
+                        <h2>Days to hire</h2>
+                        <div><span class="ho-big">—</span> <span class="ho-muted">days, last 6 months</span></div>
+                        <div class="ho-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                    </section>
+                </div>
+
+                <div class="ho-row"><h2>Open positions</h2><span class="ho-muted">View all</span></div>
+                <div class="ho-grid ho-jobs">
+                    {% for n in range(4) %}
+                    <div class="ho-card">
+                        <div class="ho-row flex-nowrap">
+                            <div><b>Job title</b><div class="ho-muted">Brand</div></div>
+                            <div class="ho-ring">—</div>
+                        </div>
+                        <div class="ho-row">
+                            <span class="ho-tag">— days open</span>
+                            <span class="ho-muted">Recruiter</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="ho-grid ho-half">
+                    <section class="ho-card">
+                        <h2>Pipeline</h2>
+                        <div class="ho-step"><span>Applied</span><span>—</span></div>
+                        <div class="ho-step mid"><span>Candidate</span><span>—</span></div>
+                        <div class="ho-step end"><span>Hired</span><span>—</span></div>
+                        <div class="ho-muted text-center">Pooled <b>—</b> &nbsp; Failed <b>—</b></div>
+                    </section>
+                    <section class="ho-card">
+                        <h2>Positions filled by unit</h2>
+                        <div class="ho-units">
+                            <div><div class="ho-ring lg">—</div><b>Head Office</b></div>
+                            <div><div class="ho-ring lg">—</div><b>Franchise</b></div>
+                            <div><div class="ho-ring lg">—</div><b>Store Ops</b></div>
+                        </div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    {% include '_form_builder.html' %}
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/admin-sidebar.js"></script>
+</body>
+</html>
