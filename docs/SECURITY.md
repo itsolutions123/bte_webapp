@@ -119,3 +119,9 @@
 - Resume: the server checks content type, %PDF header and a 5 MB limit. The form warns early. There is no malware scan.
 - A public submission never changes an existing applicant's saved details.
 - Applicants must be at least 18 (app/routers/public.py and app/templates/apply.html).
+
+## Candidate note history (2026-12-26)
+
+- Edited and deleted note text is kept in candidate_events and is visible in Activity to signed-in admin users.
+- Deleting a note does not erase sensitive text. Removing it needs a manual database change with explicit confirmation.
+- Retention period: not decided. Deleting the application removes notes and events.

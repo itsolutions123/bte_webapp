@@ -3252,3 +3252,13 @@ Open: Accounting Manager has no form with questions (likely why it is not open);
 
 - Done: resume warning on apply form (43226d8); no overwrite of existing applicants (25a4468); minimum age 18 (6da6cc4); port 8000 limited to nginx (87e4f17); New badge on sidebar Applicants.
 - Next: remove the two test applications; check port 8000 after reboot and over IPv6; text field length limits; decide on resume malware scanning.
+
+## 2026-12-26 Candidate notes and Activity, exposure checks
+
+- Activity is collapsed by default, scrolls, and has "Show more" (0c94feb, 36549d5).
+- Notes can be edited or deleted by the author or a SUPERADMIN; old text is logged (36549d5, migration 039 applied). Styled delete dialog. Browser checks confirmed by the user.
+- Not tested: direct 403, 404 and 422 calls on the new note endpoints.
+- Port 8000: ats-lock.service enabled and active; HTTPS /health OK from mobile data. Not tested: reboot, Docker restart, IPv6.
+- staging.bigtimeempire.com is the public job-posting site, so it has no password by design. /admin and /api/v1/admin/me there showed no admin content.
+- Website: "Page not found" page added (bte-website repo).
+- Next (proposed): length limits on apply form text fields, then resume malware scanning.
