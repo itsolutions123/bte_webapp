@@ -28,6 +28,8 @@
         .ho-tile { background: rgba(255, 255, 255, .09); border: 1px solid rgba(255, 255, 255, .16); border-radius: 14px; padding: 14px 16px; font-weight: 800; }
         .ho-tile b { display: block; font-size: 34px; color: #e8c65a; line-height: 1.1; }
         .ho-tile small { display: block; font-weight: 400; color: #d6d1c2; }
+        a.ho-tile { color: #fff; text-decoration: none; }
+        a.ho-tile:hover, a.ho-tile:focus-visible { color: #fff; border-color: #e8c65a; }
         .ho-big { font-size: 40px; font-weight: 800; }
         .ho-bars { display: flex; gap: 10px; align-items: flex-end; height: 80px; }
         .ho-bars span { flex: 1; height: 20%; border-radius: 6px 6px 0 0; background: #efebdd; }
@@ -54,7 +56,7 @@
             {% include '_sidebar.html' %}
             <main class="col-md-10 px-4 pb-5 ho-main">
                 <div class="ho-row">
-                    <h1>Hiring overview <span class="ho-tag">Preview, no live data</span></h1>
+                    <h1>Hiring overview <span class="ho-tag">Preview</span></h1>
                     <div class="ho-row">
                         <button type="button" class="ho-btn" disabled>All brands ▾</button>
                         <button type="button" class="ho-btn" disabled>All time ▾</button>
@@ -67,7 +69,7 @@
                             <h2>Needs you today</h2>
                         </div>
                         <div class="ho-tiles">
-                            <div class="ho-tile"><b>—</b>New applicants<small>Review now →</small></div>
+                            <a class="ho-tile" href="/admin/applicants"><b id="ho-new">—</b>New applicants<small>Review now →</small></a>
                             <div class="ho-tile"><b>—</b>Stalled candidates<small>Follow up →</small></div>
                             <div class="ho-tile"><b>—</b>MRFs waiting<small>Decide →</small></div>
                         </div>
@@ -119,5 +121,19 @@
     {% include '_form_builder.html' %}
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/static/admin-sidebar.js"></script>
+    <script>
+        async function loadNewApplicants() {
+            try {
+                const res = await fetch('/api/v1/admin/applications?limit=1');
+                if (!res.ok) return;
+                const count = (await res.json()).status_counts?.NEW;
+                if (Number.isInteger(count)) document.getElementById('ho-new').textContent = count;
+            } catch (err) {
+                console.error('Failed to load new applicants:', err);
+            }
+        }
+        loadNewApplicants();
+        setInterval(() => { if (!document.hidden) loadNewApplicants(); }, 60000);
+    </script>
 </body>
 </html>
