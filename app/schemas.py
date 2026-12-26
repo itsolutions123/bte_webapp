@@ -486,6 +486,8 @@ class MrfFormListItem(BaseModel):
     status: str
     question_count: int
     created_at: datetime
+    has_requests: bool
+    is_archived: bool
 
 
 class MrfFormListResponse(BaseModel):

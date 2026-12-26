@@ -212,6 +212,7 @@
                             <option value="">All statuses</option>
                             <option value="ACTIVE">Active</option>
                             <option value="DRAFT">Draft</option>
+                            <option value="ARCHIVED">Archived</option>
                         </select>
                         <div class="flex-grow-1"></div>
                         <button type="button" class="btn btn-outline-danger mrf-delete-selected" id="mrf-forms-delete-selected" hidden>Delete selected (0)</button>
@@ -1874,6 +1875,32 @@
 
             function formsActionsCell(item) {
                 var td = document.createElement('td');
+                if (item.is_archived || item.has_requests) {
+                    var action = item.is_archived ? 'restore' : 'archive';
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'btn btn-outline-dark btn-sm mrf-btn';
+                    btn.textContent = item.is_archived ? 'Restore' : 'Archive';
+                    btn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        if (action === 'archive' && !window.confirm('Archive "' + item.name + '"? Requestors will no longer see it.')) { return; }
+                        btn.disabled = true;
+                        fetch(MRF_FORMS_API + '/' + encodeURIComponent(item.id) + '/' + action, { method: 'POST', credentials: 'same-origin' })
+                            .then(function (res) {
+                                if (!res.ok) { throw new Error('HTTP ' + res.status); }
+                                delete formsPicked[item.id];
+                                loadForms();
+                            })
+                            .catch(function () {
+                                btn.disabled = false;
+                                window.alert('Could not ' + action + ' this form. Please try again.');
+                            });
+                    });
+                    td.addEventListener('click', function (e) { e.stopPropagation(); });
+                    td.addEventListener('keydown', function (e) { e.stopPropagation(); });
+                    td.appendChild(btn);
+                    return td;
+                }
                 var del = document.createElement('button');
                 del.type = 'button';
                 del.className = 'btn btn-outline-danger btn-sm mrf-btn';

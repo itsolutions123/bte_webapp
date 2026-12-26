@@ -283,6 +283,7 @@ class MrfForm(Base):
     created_at = Column(DateTime(timezone=True), nullable=False, default=utc_now)
     # Migration 023. Null until set from the form header; one of MRF_ASSIGNMENTS (the database CHECK enforces it).
     assignment = Column(String, nullable=True)
+    archived_at = Column(DateTime(timezone=True), nullable=True)  # migration 045
 
     __table_args__ = (
         Index("idx_mrf_forms_name_lower", func.lower(name), unique=True),

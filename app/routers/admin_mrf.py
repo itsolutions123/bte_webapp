@@ -192,6 +192,15 @@ MRF_BULK_DELETE_EMPTY = "ids must contain at least one id"
 MRF_BULK_DELETE_TOO_MANY = f"ids must contain at most {MRF_BULK_DELETE_MAX_IDS} ids"
 
 
+from uuid import UUID as _ArchiveUUID
+
+
+async def _refuse_archived_form(form_id: _ArchiveUUID, db: AsyncSession = Depends(get_db)):
+    archived = await db.scalar(select(MrfForm.archived_at).where(MrfForm.id == form_id))
+    if archived is not None:
+        raise HTTPException(status_code=409, detail="Restore this form before changing it.")
+
+
 @router.get(
     "/mrf/requests",
     response_model=MrfAdminRequestListResponse,
@@ -780,11 +789,11 @@ async def list_mrf_forms(
     db: AsyncSession = Depends(get_db),
 ):
     """MRF forms, newest first, optionally one status, paged. question_count is one grouped count for the rows on the page."""
-    if status is not None and status not in MRF_FORM_STATUSES:
+    if status is not None and status != "ARCHIVED" and status not in MRF_FORM_STATUSES:
         raise HTTPException(status_code=422, detail=MRF_FORM_STATUS_INVALID)
 
-    flt = []
-    if status is not None:
+    flt = [MrfForm.archived_at.is_not(None) if status == "ARCHIVED" else MrfForm.archived_at.is_(None)]
+    if status is not None and status != "ARCHIVED":
         flt.append(MrfForm.status == status)
 
     total = (await db.execute(select(func.count()).select_from(MrfForm).where(*flt))).scalar_one()
@@ -807,6 +816,12 @@ async def list_mrf_forms(
         )
         counts = {form_id: n for form_id, n in count_rows.all()}
 
+    requested = set()
+    if forms:
+        requested = set(
+            (await db.execute(select(MrfRequest.form_id).where(MrfRequest.form_id.in_([f.id for f in forms])).distinct())).scalars().all()
+        )
+
     response.headers["Cache-Control"] = "no-store"
     return MrfFormListResponse(
         data=[
@@ -815,6 +830,8 @@ async def list_mrf_forms(
                 name=f.name,
                 status=f.status,
                 question_count=counts.get(f.id, 0),
+                has_requests=f.id in requested,
+                is_archived=f.archived_at is not None,
                 created_at=to_app_tz(f.created_at),
             )
             for f in forms
@@ -953,7 +970,7 @@ async def duplicate_mrf_form(
 @router.patch(
     "/mrf/forms/{form_id}",
     response_model=MrfFormCreated,
-    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))],
+    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER)), Depends(_refuse_archived_form)],
 )
 async def update_mrf_form(
     form_id: UUID,
@@ -1083,7 +1100,7 @@ async def get_mrf_form(
     "/mrf/forms/{form_id}/questions",
     response_model=MrfFormQuestionItem,
     status_code=201,
-    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))],
+    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER)), Depends(_refuse_archived_form)],
 )
 async def create_mrf_question(
     form_id: UUID,
@@ -1208,7 +1225,7 @@ async def create_mrf_question(
 @router.patch(
     "/mrf/forms/{form_id}/questions/{question_id}",
     response_model=MrfFormQuestionItem,
-    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))],
+    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER)), Depends(_refuse_archived_form)],
 )
 async def update_mrf_question(
     form_id: UUID,
@@ -1323,7 +1340,7 @@ async def update_mrf_question(
 @router.delete(
     "/mrf/forms/{form_id}/questions/{question_id}",
     status_code=204,
-    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))],
+    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER)), Depends(_refuse_archived_form)],
 )
 async def delete_mrf_question(
     form_id: UUID,
@@ -1391,7 +1408,7 @@ async def delete_mrf_question(
 @router.post(
     "/mrf/forms/{form_id}/questions/reorder",
     response_model=MrfQuestionReorderResponse,
-    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))],
+    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER)), Depends(_refuse_archived_form)],
 )
 async def reorder_mrf_question(
     form_id: UUID,
@@ -1670,3 +1687,39 @@ async def bulk_delete_mrf_forms(
             continue
         deleted.append(fid)
     return MrfBulkDeleteResponse(deleted=deleted, skipped=skipped)
+
+
+@router.post(
+    "/mrf/forms/{form_id}/archive",
+    status_code=204,
+    response_class=Response,
+    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))],
+)
+async def archive_mrf_form(form_id: _ArchiveUUID, db: AsyncSession = Depends(get_db)):
+    form = await db.scalar(select(MrfForm).where(MrfForm.id == form_id))
+    if form is None:
+        raise HTTPException(status_code=404, detail=MRF_FORM_NOT_FOUND)
+    if form.archived_at is None:
+        used = await db.scalar(select(MrfRequest.id).where(MrfRequest.form_id == form_id).limit(1))
+        if used is None:
+            raise HTTPException(status_code=409, detail="This form has no requests. Delete it instead.")
+        form.archived_at = func.now()
+        form.status = MRF_FORM_STATUS_DRAFT
+        await db.commit()
+    return Response(status_code=204)
+
+
+@router.post(
+    "/mrf/forms/{form_id}/restore",
+    status_code=204,
+    response_class=Response,
+    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))],
+)
+async def restore_mrf_form(form_id: _ArchiveUUID, db: AsyncSession = Depends(get_db)):
+    form = await db.scalar(select(MrfForm).where(MrfForm.id == form_id))
+    if form is None:
+        raise HTTPException(status_code=404, detail=MRF_FORM_NOT_FOUND)
+    if form.archived_at is not None:
+        form.archived_at = None
+        await db.commit()
+    return Response(status_code=204)
