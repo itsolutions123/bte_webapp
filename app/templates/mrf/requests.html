@@ -86,6 +86,7 @@
             "CLOSED MRF": ["Closed", "closed"],
             "CANCELLED MRF": ["Cancelled", "cancelled"]
         };
+        window.MRF_STATUS_BADGES = STATUS_BADGES;
 
         function showRow(text) {
             tbody.textContent = "";
@@ -238,7 +239,8 @@
             eyebrow.textContent = data.form_name + " request";
             title.textContent = headline || data.form_name;
             meta.textContent = "";
-            add(meta, "span", "mrf-d-pill", statusText(data.status));
+            var known = window.MRF_STATUS_BADGES[data.status];
+            add(meta, "span", "mrf-d-pill" + (known ? " mrf-badge-" + known[1] : ""), statusText(data.status));
             add(meta, "span", "mrf-d-date", "Submitted " + new Date(data.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }));
             body.textContent = "";
 
