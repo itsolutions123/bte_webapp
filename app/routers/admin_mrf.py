@@ -882,6 +882,73 @@ async def create_mrf_form(
     )
 
 
+from uuid import UUID as _FormUUID
+
+
+@router.post(
+    "/mrf/forms/{form_id}/duplicate",
+    response_model=MrfFormCreated,
+    status_code=201,
+    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))],
+)
+async def duplicate_mrf_form(
+    form_id: _FormUUID,
+    db: AsyncSession = Depends(get_db),
+):
+    """Copy a form and its questions into a new Draft (docs/API_CONTRACT.md, duplicate)."""
+    source = await db.scalar(select(MrfForm).where(MrfForm.id == form_id))
+    if source is None:
+        raise HTTPException(status_code=404, detail=MRF_FORM_NOT_FOUND)
+
+    number = 1
+    while True:
+        suffix = " (copy)" if number == 1 else f" (copy {number})"
+        name = source.name[: MRF_FORM_NAME_MAX_LENGTH - len(suffix)].rstrip() + suffix
+        taken = await db.scalar(select(MrfForm.id).where(func.lower(MrfForm.name) == func.lower(name)))
+        if taken is None:
+            break
+        number += 1
+
+    questions = (
+        await db.execute(
+            select(MrfFormQuestion).where(MrfFormQuestion.form_id == form_id).order_by(MrfFormQuestion.display_order)
+        )
+    ).scalars().all()
+
+    form = MrfForm(name=name, status=MRF_FORM_STATUS_DRAFT, assignment=source.assignment)
+    db.add(form)
+    try:
+        await db.flush()
+        for q in questions:
+            options = q.options
+            if options is not None:
+                options = [{**o, "id": uuid4().hex} if isinstance(o, dict) else o for o in options]
+            db.add(MrfFormQuestion(
+                form_id=form.id,
+                question_type=q.question_type,
+                question_text=q.question_text,
+                description=q.description,
+                options=options,
+                is_required=q.is_required,
+                is_classification=q.is_classification,
+                is_position=q.is_position,
+                display_order=q.display_order,
+            ))
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail=MRF_FORM_NAME_TAKEN)
+    await db.refresh(form)
+
+    return MrfFormCreated(
+        id=form.id,
+        name=form.name,
+        status=form.status,
+        created_at=to_app_tz(form.created_at),
+        assignment=form.assignment,
+    )
+
+
 @router.patch(
     "/mrf/forms/{form_id}",
     response_model=MrfFormCreated,

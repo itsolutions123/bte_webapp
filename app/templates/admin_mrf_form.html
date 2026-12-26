@@ -75,6 +75,7 @@
                         </div>
                         <div class="d-flex gap-2">
                             <button type="button" class="btn btn-sm btn-outline-dark mrf-form-btn" id="mrf-form-edit">Edit name</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark mrf-form-btn" id="mrf-form-duplicate">Duplicate</button>
                             <button type="button" class="btn btn-sm btn-dark mrf-form-btn" id="mrf-form-save" hidden>Save</button>
                             <button type="button" class="btn btn-sm btn-outline-dark mrf-form-btn" id="mrf-form-cancel" hidden>Cancel</button>
                             <div class="dropdown">
@@ -748,5 +749,26 @@
             });
     })();
     </script>
+<script>
+    (function () {
+        var button = document.getElementById("mrf-form-duplicate");
+        var id = window.location.pathname.split("/").filter(Boolean).pop();
+        button.addEventListener("click", async function () {
+            button.disabled = true;
+            try {
+                var res = await fetch("/api/v1/admin/mrf/forms/" + encodeURIComponent(id) + "/duplicate", { method: "POST", credentials: "same-origin" });
+                if (res.status === 201) {
+                    var copy = await res.json();
+                    window.location.href = "/admin/mrf/forms/" + encodeURIComponent(copy.id);
+                    return;
+                }
+            } catch (err) {
+                // network failure: fall through to the message below
+            }
+            button.disabled = false;
+            window.alert("Could not duplicate this form. Please try again.");
+        });
+    })();
+</script>
 </body>
 </html>
