@@ -73,13 +73,15 @@ MRF_QUESTION_TEXT_MAX_LENGTH = 500
 MRF_QUESTION_DESCRIPTION_MAX_LENGTH = 500
 
 # MRF request status (migration 031, CONTRACTED 2026-11-27, docs/API_CONTRACT.md, PATCH /api/v1/admin/mrf/requests/{request_id}/status).
-# A new request starts ON GOING MRF; CLOSED MRF and CANCELLED MRF are final (the allowed changes are in the contract).
+# A new request starts FOR REVIEW MRF; nothing moves back to it (the allowed changes are in the contract).
 # Also enforced by the CHECK ck_mrf_requests_status on mrf_requests.status: keep the two in step.
+MRF_REQUEST_STATUS_FOR_REVIEW = "FOR REVIEW MRF"
 MRF_REQUEST_STATUS_ON_GOING = "ON GOING MRF"
 MRF_REQUEST_STATUS_PARTIALLY_CLOSED = "PARTIALLY CLOSED MRF"
 MRF_REQUEST_STATUS_CLOSED = "CLOSED MRF"
 MRF_REQUEST_STATUS_CANCELLED = "CANCELLED MRF"
 MRF_REQUEST_STATUSES = (
+    MRF_REQUEST_STATUS_FOR_REVIEW,
     MRF_REQUEST_STATUS_ON_GOING,
     MRF_REQUEST_STATUS_PARTIALLY_CLOSED,
     MRF_REQUEST_STATUS_CLOSED,
@@ -89,6 +91,7 @@ MRF_REQUEST_STATUSES = (
 # Allowed status changes (CONTRACTED 2026-11-27, PATCH /api/v1/admin/mrf/requests/{request_id}/status).
 # A status with no next status is final. Re-sending the current status is not a change.
 MRF_REQUEST_STATUS_TRANSITIONS = {
+    MRF_REQUEST_STATUS_FOR_REVIEW: (MRF_REQUEST_STATUS_ON_GOING, MRF_REQUEST_STATUS_CANCELLED),
     MRF_REQUEST_STATUS_ON_GOING: (
         MRF_REQUEST_STATUS_PARTIALLY_CLOSED,
         MRF_REQUEST_STATUS_CLOSED,

@@ -630,6 +630,7 @@ class MrfAdminRequestListItem(BaseModel):
     decided_at: Optional[datetime] = None
     decided_by: Optional[str] = None
     decided_by_role: Optional[str] = None
+    headcount: Optional[int] = None
     # Set once, when the status becomes CLOSED MRF (migration 031, docs/API_CONTRACT.md PATCH .../status); null otherwise.
     closed_at: Optional[datetime] = None
     # Recruiter credited for this request (migration 032); null means Unassigned (docs/API_CONTRACT.md PATCH .../recruiter).
@@ -664,6 +665,7 @@ class MrfRequestStatusUpdate(BaseModel):
     # A non-string status or remarks still gets FastAPI's own list-style 422 before the handler runs.
     status: Optional[str] = None
     remarks: Optional[str] = None
+    headcount: Optional[object] = None  # checked in the handler, for one 422 text
 
 
 class MrfRequestRecruiterUpdate(BaseModel):

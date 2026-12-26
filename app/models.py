@@ -7,7 +7,7 @@ from .database import Base
 from .mrf_lists import (
     MRF_FORM_NAME_MAX_LENGTH,
     MRF_FORM_STATUS_DRAFT,
-    MRF_REQUEST_STATUS_ON_GOING,
+    MRF_REQUEST_STATUS_FOR_REVIEW,
 )
 
 def utc_now():
@@ -324,13 +324,14 @@ class MrfRequest(Base):
     status = Column(
         String,
         nullable=False,
-        default=MRF_REQUEST_STATUS_ON_GOING,
-        server_default=MRF_REQUEST_STATUS_ON_GOING,
+        default=MRF_REQUEST_STATUS_FOR_REVIEW,
+        server_default=MRF_REQUEST_STATUS_FOR_REVIEW,
     )
     remarks = Column(Text, nullable=True)
     decided_by_user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
     decided_at = Column(DateTime(timezone=True), nullable=True)
     closed_at = Column(DateTime(timezone=True), nullable=True)
+    headcount = Column(Integer, nullable=True)  # people needed (migration 041)
     # Recruiter credited for this MRF (migration 032, DECIDED 2026-11-27, nullable; NULL means Unassigned and scores nobody).
     # Set through PATCH /api/v1/admin/mrf/requests/{request_id}/recruiter; only an active, non-archived RECRUITER can be chosen.
     recruiter_user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)

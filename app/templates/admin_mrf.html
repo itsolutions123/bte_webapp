@@ -55,7 +55,7 @@
         .mrf-review-stage { background: #E7E3D8; padding: 1rem; }
         .mrf-paper { max-width: 49.5rem; margin: 0 auto; padding: 2.25rem 2.5rem; background: #fff; color: var(--accent-black); box-shadow: 0 0.5rem 2rem rgba(17, 17, 17, 0.18); }
         .mrf-paper-stamp { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #7A5B00; white-space: nowrap; }
-        .mrf-paper-stamp[data-status="ON GOING MRF"], .mrf-paper-stamp[data-status="PARTIALLY CLOSED MRF"] { border-color: #8A6A00; color: #8A6A00; }
+        .mrf-paper-stamp[data-status="FOR REVIEW MRF"], .mrf-paper-stamp[data-status="ON GOING MRF"], .mrf-paper-stamp[data-status="PARTIALLY CLOSED MRF"] { border-color: #8A6A00; color: #8A6A00; }
         .mrf-paper-stamp[data-status="CLOSED MRF"] { border-color: #15803D; color: #15803D; }
         .mrf-paper-stamp[data-status="CANCELLED MRF"] { border-color: #B42318; color: #B42318; }
         .mrf-paper-title { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 0 0.85rem; margin-bottom: 1.25rem; border-top: 3px solid var(--accent-black); border-bottom: 1px solid var(--border-light); }
@@ -132,7 +132,7 @@
         #mrfReviewModal .mrf-attach-file { font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         #mrfReviewModal .mrf-attach-actions { display: flex; gap: 0.75rem; flex-shrink: 0; font-size: 0.875rem; }
         .mrf-status { display: inline-block; padding: 0.25rem 0.875rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); background-color: color-mix(in srgb, currentColor 14%, transparent); }
-        .mrf-status[data-status="ON GOING MRF"], .mrf-status[data-status="PARTIALLY CLOSED MRF"] { color: #8A6A00; }
+        .mrf-status[data-status="FOR REVIEW MRF"], .mrf-status[data-status="ON GOING MRF"], .mrf-status[data-status="PARTIALLY CLOSED MRF"] { color: #8A6A00; }
         .mrf-status[data-status="CLOSED MRF"], .mrf-status[data-status="ACTIVE"] { color: #15803D; }
         .mrf-status[data-status="CANCELLED MRF"] { color: #B42318; }
         #mrf-formprev-edit:not([hidden]) { display: inline-flex; align-items: center; }
@@ -328,6 +328,10 @@
                                 <label class="form-label" for="mrf-status-select">Change status</label>
                                 <select class="form-select" id="mrf-status-select"></select>
                             </div>
+                            <div class="mrf-noprint mb-3" id="mrf-headcount-wrap" hidden>
+                                <label class="form-label" for="mrf-headcount">People needed</label>
+                                <input type="number" class="form-control" id="mrf-headcount" min="1" max="999" step="1">
+                            </div>
                             <label class="form-label" for="mrf-decide-remarks" id="mrf-decide-remarks-label">Remarks</label>
                             <textarea class="form-control" id="mrf-decide-remarks" rows="3"></textarea>
                             <div class="text-muted small text-end mrf-noprint" id="mrf-decide-count"></div>
@@ -451,6 +455,7 @@
             var MRF_REQ_DECIDE_CONFIRM_MS = 5000;
             var MRF_REQ_STATUS_TRANSITIONS = {{ mrf_request_status_transitions | tojson }};
             var MRF_REQ_STATUS_CANCELLED = 'CANCELLED MRF';
+            var MRF_REQ_STATUS_ON_GOING = 'ON GOING MRF';
             var MRF_REQ_STATUS_SAVE_TEXT = 'Save status';
             var MRF_REQ_STATUS_CONFIRM_TEXT = 'Confirm save';
             var MRF_REQ_STATUS_REMARKS_REQUIRED_LABEL = 'Remarks (required to cancel)';
@@ -462,7 +467,7 @@
             var MRF_REQ_DECIDE_NAME_EMPTY = '\u2014';
             var MRF_REQ_REVIEW_LABELS = {
                 form: 'FORM', classification: 'CLASSIFICATION', department: 'DEPARTMENT', assignment: 'ASSIGNMENT',
-                submitted: 'SUBMITTED', status: 'STATUS', decided: 'DECIDED', decidedBy: 'DECIDED BY', remarks: 'REMARKS'
+                submitted: 'SUBMITTED', headcount: 'PEOPLE NEEDED', status: 'STATUS', decided: 'DECIDED', decidedBy: 'DECIDED BY', remarks: 'REMARKS'
             };
             var reqTab = document.querySelector('.mrf-tab[data-tab="submissions"]');
             var reqBody = document.getElementById('mrf-req-body');
@@ -489,6 +494,8 @@
             var reviewLatest = 0;
             var decideBox = document.getElementById('mrf-decide-box');
             var decideRemarks = document.getElementById('mrf-decide-remarks');
+            var headcountWrap = document.getElementById('mrf-headcount-wrap');
+            var headcountInput = document.getElementById('mrf-headcount');
             var decideCount = document.getElementById('mrf-decide-count');
             var decideError = document.getElementById('mrf-decide-error');
             var decideSelect = document.getElementById('mrf-status-select');
@@ -771,7 +778,8 @@
                     textCell(L.classification, MRF_REQ_REVIEW_SPAN_SHORT, d.classification),
                     textCell(L.department, MRF_REQ_REVIEW_SPAN_SHORT, d.department || ''),
                     textCell(L.assignment, MRF_REQ_REVIEW_SPAN_MEDIUM, d.assignment),
-                    textCell(L.submitted, MRF_REQ_REVIEW_SPAN_MEDIUM, reviewDate(d.created_at))
+                    textCell(L.submitted, MRF_REQ_REVIEW_SPAN_MEDIUM, reviewDate(d.created_at)),
+                    ...(d.headcount ? [textCell(L.headcount, MRF_REQ_REVIEW_SPAN_SHORT, String(d.headcount))] : [])
                 ])];
 
                 if (!d.answers.length) {
@@ -867,6 +875,8 @@
                 decideSave.disabled = decideBusy || !decideCurrent || sel === cur;
                 decideSelect.disabled = decideBusy;
                 decideRemarks.disabled = decideBusy;
+                headcountWrap.hidden = !(sel === MRF_REQ_STATUS_ON_GOING && sel !== cur);
+                headcountInput.disabled = decideBusy;
             }
 
             function decideReset() {
@@ -907,6 +917,7 @@
                     decideSelect.value = d.status;
                 }
                 decideRemarks.value = open ? (d.remarks || '') : '';
+                headcountInput.value = (open && d.headcount) ? d.headcount : '';
                 decideCountUpdate();
                 decideRefresh();
             }
@@ -918,6 +929,11 @@
                 decideClearError();
                 if (status === MRF_REQ_STATUS_CANCELLED && !decideRemarks.value.trim()) {
                     decideShowError(MRF_REQ_STATUS_REMARKS_NEEDED_TEXT);
+                    return;
+                }
+                var headcount = Number(headcountInput.value);
+                if (!headcountWrap.hidden && !(Number.isInteger(headcount) && headcount >= 1 && headcount <= 999)) {
+                    decideShowError('Enter the number of people needed (1 to 999).');
                     return;
                 }
                 var finalTarget = (MRF_REQ_STATUS_TRANSITIONS[status] || []).length === 0;
@@ -937,7 +953,7 @@
                     method: 'PATCH',
                     credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ status: status, remarks: decideRemarks.value })
+                    body: JSON.stringify({ status: status, remarks: decideRemarks.value, headcount: headcountWrap.hidden ? null : headcount })
                 })
                     .then(function (res) {
                         if (res.ok) { return res.json(); }
@@ -1110,6 +1126,7 @@
             });
             reviewPrint.addEventListener('click', reviewPrintDocument);
             decideSave.addEventListener('click', decideClick);
+            headcountInput.addEventListener('input', decideClearError);
             recruiterSelect.addEventListener('change', recruiterChange);
             decideSelect.addEventListener('change', function () {
                 if (!decideBusy) { decideReset(); }

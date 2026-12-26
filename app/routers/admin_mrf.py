@@ -33,6 +33,7 @@ from app.mrf_lists import (
     MRF_QUESTION_TYPES,
     MRF_REQUEST_STATUS_CANCELLED,
     MRF_REQUEST_STATUS_CLOSED,
+    MRF_REQUEST_STATUS_ON_GOING,
     MRF_REQUEST_STATUS_TRANSITIONS,
     MRF_REQUEST_STATUSES,
 )
@@ -83,7 +84,7 @@ MRF_USERS_SEARCH_MAX_LENGTH = 100
 MRF_REQUESTS_DEFAULT_PAGE_SIZE = 10
 MRF_REQUESTS_MAX_PAGE_SIZE = 50
 MRF_REQUESTS_SEARCH_MAX_LENGTH = 100
-MRF_REQUESTS_STATUS_INVALID = "status must be ON GOING MRF, PARTIALLY CLOSED MRF, CLOSED MRF or CANCELLED MRF"
+MRF_REQUESTS_STATUS_INVALID = "status must be FOR REVIEW MRF, ON GOING MRF, PARTIALLY CLOSED MRF, CLOSED MRF or CANCELLED MRF"
 MRF_REQUESTS_SEARCH_TOO_LONG = f"Search must be {MRF_REQUESTS_SEARCH_MAX_LENGTH} characters or fewer."
 MRF_REQUESTS_DATE_ORDER = "Start date must not be after end date."
 
@@ -96,6 +97,7 @@ MRF_ATTACHMENT_DEFAULT_DOWNLOAD_NAME = "attachment.pdf"
 MRF_REMARKS_MAX_LENGTH = 500
 MRF_STATUS_ALREADY_FINAL = "This request is already closed or cancelled."
 MRF_STATUS_INVALID = "Choose a valid status."
+MRF_STATUS_HEADCOUNT_INVALID = "Enter the number of people needed (1 to 999)."
 MRF_STATUS_CHANGE_NOT_ALLOWED = "That status change is not allowed."
 MRF_STATUS_REMARKS_REQUIRED = "Add remarks to cancel a request."
 MRF_STATUS_REMARKS_TOO_LONG = f"Remarks must be {MRF_REMARKS_MAX_LENGTH} characters or fewer."
@@ -279,6 +281,7 @@ async def list_mrf_requests(
                 decided_by=_decided_by_name(dfirst, dlast),
                 decided_by_role=drole,
                 closed_at=to_app_tz(r.closed_at),
+                headcount=r.headcount,
                 recruiter=_recruiter_item(rid, rfull, rfirst, rlast, remail),
             )
             for r, first, last, form_name, dfirst, dlast, drole, rid, rfull, rfirst, rlast, remail in rows
@@ -370,6 +373,7 @@ async def get_mrf_request(
         decided_by=_decided_by_name(dfirst, dlast),
         decided_by_role=drole,
         closed_at=to_app_tz(r.closed_at),
+        headcount=r.headcount,
         recruiter=_recruiter_item(rid, rfull, rfirst, rlast, remail),
         answers=[
             MrfAdminRequestAnswerItem(
@@ -456,9 +460,16 @@ async def update_mrf_request_status(
         raise HTTPException(status_code=422, detail=MRF_STATUS_REMARKS_REQUIRED)
     if len(remarks) > MRF_REMARKS_MAX_LENGTH:
         raise HTTPException(status_code=422, detail=MRF_STATUS_REMARKS_TOO_LONG)
+    headcount = payload.headcount
+    if headcount is not None and (type(headcount) is not int or not 1 <= headcount <= 999):
+        raise HTTPException(status_code=422, detail=MRF_STATUS_HEADCOUNT_INVALID)
+    if new_status == MRF_REQUEST_STATUS_ON_GOING and headcount is None and req.headcount is None:
+        raise HTTPException(status_code=422, detail=MRF_STATUS_HEADCOUNT_INVALID)
 
     now = datetime.now(timezone.utc)
     req.status = new_status
+    if headcount is not None:
+        req.headcount = headcount
     req.remarks = remarks or None
     req.decided_by_user_id = admin.id
     req.decided_at = now
@@ -494,6 +505,7 @@ async def update_mrf_request_status(
         decided_by=_decided_by_name(admin.first_name, admin.last_name),
         decided_by_role=admin.role,
         closed_at=to_app_tz(req.closed_at),
+        headcount=req.headcount,
         recruiter=_recruiter_item(rid, rfull, rfirst, rlast, remail),
     )
     await db.commit()
@@ -565,6 +577,7 @@ async def update_mrf_request_recruiter(
         decided_by=_decided_by_name(dfirst, dlast),
         decided_by_role=drole,
         closed_at=to_app_tz(req.closed_at),
+        headcount=req.headcount,
         recruiter=_recruiter_item(rid, rfull, rfirst, rlast, remail),
     )
     await db.commit()

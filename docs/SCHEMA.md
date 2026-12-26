@@ -257,6 +257,7 @@ DECIDED 2026-11-12 (user, part 42). Same question shape as the job forms; the ea
 - A question that has answers cannot be deleted (409). That check is IMPLEMENTED (part 66, 2026-11-17): the foreign key mrf_request_answers.question_id (no ON DELETE) blocks the delete and the handler returns 409, see docs/API_CONTRACT.md.
 
 ### mrf_requests
+APPLIED 2026-12-26 with the user's confirmation, read back OK (migration 041): status gains FOR REVIEW MRF and it becomes the default; new column headcount INTEGER NULL, CHECK 1 to 999. Existing rows are unchanged.
 DECIDED 2026-11-17 (user, part 64). APPLIED and VERIFIED by read-back 2026-11-17 (migration 024, migrations/024_create_mrf_requests_answers.sql, 0 rows). department is NULLABLE (user, part 66, option A).
 - id UUID PK, form_id FK mrf_forms.id, user_id FK mrf_users.id, created_at timestamptz
 - classification String NOT NULL (copied from the classification answer at submit)
