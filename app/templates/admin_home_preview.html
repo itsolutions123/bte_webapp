@@ -92,8 +92,8 @@
                     </section>
                     <section class="ho-card">
                         <h2>Days to hire</h2>
-                        <div><span class="ho-big">—</span> <span class="ho-muted">days, last 6 months</span></div>
-                        <div class="ho-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                        <div><span class="ho-big" id="ho-hire-days">—</span> <span class="ho-muted">days, last 6 months</span></div>
+                        <div class="ho-bars" id="ho-hire-bars" role="img" aria-label="Days to hire by month"><span></span><span></span><span></span><span></span><span></span><span></span></div>
                     </section>
                 </div>
 
@@ -228,6 +228,29 @@
         }
         loadPipeline();
         setInterval(() => { if (!document.hidden) loadPipeline(); }, 60000);
+
+        async function loadDaysToHire() {
+            try {
+                const res = await fetch('/api/v1/admin/days-to-hire');
+                if (!res.ok) return;
+                const data = await res.json();
+                document.getElementById('ho-hire-days').textContent = data.average_days ?? '—';
+                const chart = document.getElementById('ho-hire-bars');
+                const max = Math.max(1, ...data.months.map(m => m.average_days ?? 0));
+                const labels = data.months.map(m => m.month + ': ' + (m.hires ? m.average_days + ' days' : 'no hires'));
+                Array.from(chart.children).forEach((bar, i) => {
+                    const m = data.months[i];
+                    bar.style.height = m.hires ? Math.max(8, Math.round(m.average_days / max * 100)) + '%' : '20%';
+                    bar.style.background = m.hires ? (i === data.months.length - 1 ? '#d4af37' : '#eadfb4') : '';
+                    bar.title = labels[i];
+                });
+                chart.setAttribute('aria-label', 'Days to hire by month. ' + labels.join(', '));
+            } catch (err) {
+                console.error('Failed to load days to hire:', err);
+            }
+        }
+        loadDaysToHire();
+        setInterval(() => { if (!document.hidden) loadDaysToHire(); }, 60000);
     </script>
 </body>
 </html>

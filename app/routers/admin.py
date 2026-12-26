@@ -45,6 +45,7 @@ from app.schemas import (
     CandidateTagItem, CandidateTagCreate,
     CandidateNoteItem, CandidateNoteListResponse, CandidateNoteCreate,
     StalledCandidatesResponse, StalledDaysUpdate, HiringPipelineResponse,
+    DaysToHireMonth, DaysToHireResponse,
 )
 
 router = APIRouter()
@@ -1982,3 +1983,30 @@ async def get_hiring_pipeline(response: Response, db: AsyncSession = Depends(get
     )).one()
     response.headers["Cache-Control"] = "no-store"
     return HiringPipelineResponse(**row._mapping)
+
+
+@router.get("/days-to-hire", response_model=DaysToHireResponse)
+async def get_days_to_hire(response: Response, db: AsyncSession = Depends(get_db)):
+    # Hire time is applications.overridden_at of a HIRED application (docs/API_CONTRACT.md). One aggregate query.
+    now = datetime.now(APP_TIMEZONE)
+    starts = []
+    for back in range(5, -2, -1):
+        year, month = divmod(now.year * 12 + now.month - 1 - back, 12)
+        starts.append(datetime(year, month + 1, 1, tzinfo=APP_TIMEZONE))
+    days = func.extract("epoch", Application.overridden_at - Application.created_at) / 86400
+    columns = []
+    for start, end in zip(starts, starts[1:]):
+        inside = and_(Application.overridden_at >= start, Application.overridden_at < end)
+        columns += [func.count(days).filter(inside), func.sum(days).filter(inside)]
+    row = (await db.execute(select(*columns).where(Application.status == "HIRED"))).one()
+
+    def average(total, hires):
+        return int(float(total) / hires + 0.5) if hires else None
+
+    months = [
+        DaysToHireMonth(month=start.strftime("%Y-%m"), hires=row[2 * i], average_days=average(row[2 * i + 1], row[2 * i]))
+        for i, start in enumerate(starts[:-1])
+    ]
+    hires = sum(row[0::2])
+    response.headers["Cache-Control"] = "no-store"
+    return DaysToHireResponse(average_days=average(sum(v or 0 for v in row[1::2]), hires), hires=hires, months=months)

@@ -834,3 +834,15 @@ class HiringPipelineResponse(BaseModel):
     hired: int
     pooled: int
     failed: int
+
+
+class DaysToHireMonth(BaseModel):
+    month: str
+    average_days: Optional[int] = None
+    hires: int
+
+
+class DaysToHireResponse(BaseModel):
+    average_days: Optional[int] = None
+    hires: int
+    months: List[DaysToHireMonth]
