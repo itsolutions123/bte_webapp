@@ -3353,3 +3353,23 @@ Next: All brands and date filters, View all, then replace admin.html with the pr
 - Browser-checked as SUPERADMIN. No schema change.
 
 Next: make Open positions clearer, View all, then replace admin.html with the preview.
+
+## 2026-12-27 MRF portal revamp, unrecorded session, popup restyle
+
+Portal revamp (5af0030 to 4b63270), browser-checked by the user:
+- Forms page as cards with question count; Logout works there.
+- My Requests: subtitle, New request link, status badges, Position column, summary cards, status tabs, search and date range.
+- No new migration. docs/API_CONTRACT.md updated.
+
+From a session with no handover (0ac9fc0 to ae6b112), browser testing not recorded:
+- Employee Classification question locked on MRF forms.
+- Duplicate a form from the editor.
+- Multiple answers on multiple choice questions (migration 044).
+- Archive and restore forms that have requests (migration 045).
+- Migrations 044 and 045 confirmed present in the database on 2026-12-27.
+
+138a677: restyled the delete, remove and archive confirmation popups. User reported the alerts working.
+
+Not tested: 422 for unknown status and over-long search; Logout failure message on Forms; phone and tablet layout of the new cards, tabs and date fields; Closed and Partially closed badges with real rows.
+
+Next: check the items under Not tested, phone layout first.
