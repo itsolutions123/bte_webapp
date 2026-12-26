@@ -168,8 +168,12 @@
     </script>
     <dialog class="mrf-drawer" id="mrf-drawer" aria-labelledby="mrf-drawer-title">
         <div class="mrf-drawer-head">
+            <div class="mrf-drawer-top">
+                <span class="mrf-drawer-eyebrow" id="mrf-drawer-eyebrow"></span>
+                <button type="button" class="mrf-drawer-close" id="mrf-drawer-close" aria-label="Close">&times;</button>
+            </div>
             <h2 id="mrf-drawer-title">Request</h2>
-            <button type="button" class="mrf-drawer-close" id="mrf-drawer-close" aria-label="Close">&times;</button>
+            <div class="mrf-drawer-meta" id="mrf-drawer-meta"></div>
         </div>
         <div class="mrf-drawer-body" id="mrf-drawer-body"></div>
     </dialog>
@@ -178,6 +182,8 @@
         var drawer = document.getElementById("mrf-drawer");
         var title = document.getElementById("mrf-drawer-title");
         var body = document.getElementById("mrf-drawer-body");
+        var eyebrow = document.getElementById("mrf-drawer-eyebrow");
+        var meta = document.getElementById("mrf-drawer-meta");
         var latest = 0;
 
         function add(parent, tag, className, text) {
@@ -188,30 +194,86 @@
             return node;
         }
 
-        function addItem(list, label, value) {
-            var item = add(list, "div", "mrf-review-item");
-            add(item, "p", "mrf-review-q", label);
-            add(item, "p", "mrf-review-a", value);
+        function addPair(parent, className, label, value) {
+            var item = add(parent, "div", className);
+            add(item, "div", "mrf-d-label", label);
+            add(item, "div", "mrf-d-value", value || "\u2014");
+        }
+
+        function addSection(heading) {
+            var section = add(body, "section", "mrf-d-section");
+            add(section, "h3", "mrf-d-heading", heading);
+            return section;
+        }
+
+        function answerText(a) {
+            return a.file_name ? "Attached file: " + a.file_name : String(a.answer || "");
+        }
+
+        function statusText(status) {
+            var s = String(status || "").replace(/ MRF$/, "").toLowerCase();
+            return s.charAt(0).toUpperCase() + s.slice(1);
         }
 
         function show(data) {
-            title.textContent = data.form_name;
+            var position = data.answers.filter(function (a) { return a.question_text === "Job Position Title"; })[0];
+            var headline = position ? answerText(position) : "";
+            eyebrow.textContent = data.form_name + " request";
+            title.textContent = headline || data.form_name;
+            meta.textContent = "";
+            add(meta, "span", "mrf-d-pill", statusText(data.status));
+            add(meta, "span", "mrf-d-date", "Submitted " + new Date(data.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }));
             body.textContent = "";
-            var summary = add(body, "div", "mrf-review-list");
-            addItem(summary, "Status", data.status);
-            if (data.remarks) { addItem(summary, "Remarks", data.remarks); }
-            addItem(summary, "Submitted", new Date(data.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }));
-            addItem(summary, "Assignment", data.assignment);
-            addItem(summary, "Classification", data.classification);
-            add(body, "h3", "mrf-review-title", "Your answers");
-            var list = add(body, "div", "mrf-review-list");
-            data.answers.forEach(function (a) {
-                addItem(list, a.question_text, a.file_name ? "Attached file: " + a.file_name : a.answer);
+
+            if (data.remarks) { addPair(body, "mrf-d-remarks", "Remarks", data.remarks); }
+            var facts = add(body, "div", "mrf-d-facts");
+            addPair(facts, "mrf-d-fact", "Classification", data.classification);
+            addPair(facts, "mrf-d-fact", "Assignment", data.assignment);
+
+            var answers = data.answers.filter(function (a) {
+                if (headline && a === position) { return false; }
+                return !(/classification/i.test(a.question_text) && a.answer === data.classification);
             });
+            if (!answers.length) { return; }
+
+            if (answers.length <= 4) {
+                var rows = addSection("Role details");
+                answers.forEach(function (a) { addPair(rows, "mrf-d-row", a.question_text, answerText(a)); });
+                return;
+            }
+            function isShort(a) { var t = answerText(a); return t.length <= 40 && t.indexOf("\n") === -1; }
+            var shorts = answers.filter(isShort);
+            var longs = answers.filter(function (a) { return !isShort(a); });
+            if (shorts.length) {
+                var grid = add(addSection("Short answers"), "div", "mrf-d-grid");
+                shorts.forEach(function (a) { addPair(grid, "mrf-d-cell", a.question_text, answerText(a)); });
+            }
+            if (longs.length) {
+                var stack = addSection("Longer answers");
+                longs.forEach(function (a) { addPair(stack, "mrf-d-long", a.question_text, answerText(a)); });
+            }
+        }
+
+        var closeTimer = null;
+
+        function closeDrawer() {
+            if (!drawer.open || closeTimer) { return; }
+            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { drawer.close(); return; }
+            drawer.classList.add("is-closing");
+            closeTimer = setTimeout(function () {
+                closeTimer = null;
+                drawer.classList.remove("is-closing");
+                drawer.close();
+            }, 200);
         }
 
         window.openMrfReview = async function (id) {
             var current = ++latest;
+            clearTimeout(closeTimer);
+            closeTimer = null;
+            drawer.classList.remove("is-closing");
+            eyebrow.textContent = "";
+            meta.textContent = "";
             title.textContent = "Request";
             body.textContent = "Loading...";
             if (!drawer.open) { drawer.showModal(); }
@@ -226,8 +288,9 @@
             }
         };
 
-        document.getElementById("mrf-drawer-close").addEventListener("click", function () { drawer.close(); });
-        drawer.addEventListener("click", function (event) { if (event.target === drawer) { drawer.close(); } });
+        document.getElementById("mrf-drawer-close").addEventListener("click", closeDrawer);
+        drawer.addEventListener("click", function (event) { if (event.target === drawer) { closeDrawer(); } });
+        drawer.addEventListener("cancel", function (event) { event.preventDefault(); closeDrawer(); });
     })();
     </script>
 </body>
