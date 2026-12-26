@@ -536,6 +536,7 @@ class MrfFormQuestionCreate(BaseModel):
     options: Optional[List[str]] = None
     is_required: Optional[StrictBool] = None
     is_classification: StrictBool = False
+    allow_multiple: StrictBool = False
     description: Optional[str] = None
 
 
@@ -545,6 +546,7 @@ class MrfFormQuestionUpdate(BaseModel):
     question_text: Optional[str] = None
     options: Optional[List[str]] = None
     is_required: Optional[StrictBool] = None
+    allow_multiple: Optional[StrictBool] = None
     description: Optional[str] = None
 
 
@@ -556,6 +558,7 @@ class MrfFormQuestionItem(BaseModel):
     is_required: bool
     is_classification: bool
     is_position: bool
+    allow_multiple: bool = False
     display_order: int
     description: Optional[str] = None
 

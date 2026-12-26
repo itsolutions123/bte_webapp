@@ -226,6 +226,7 @@ async def get_portal_form(
                 "is_required": q.is_required,
                 "is_classification": q.is_classification,
                 "is_position": q.is_position,
+                "allow_multiple": q.allow_multiple,
                 "display_order": q.display_order,
                 "description": q.description,
             }
@@ -503,7 +504,14 @@ async def submit_request(
         q = by_id[question_id]
         if q.question_type == MRF_QUESTION_TYPE_OPEN_ENDED:
             continue
-        if raw not in question_labels(q):
+        labels = question_labels(q)
+        if q.allow_multiple:
+            chosen = {part for part in raw.replace("\r", "").split("\n") if part}
+            if not chosen or not chosen.issubset(labels):
+                raise HTTPException(status_code=422, detail=MRF_SUBMIT_BAD_OPTION)
+            stored[question_id] = "\n".join(label for label in labels if label in chosen)
+            continue
+        if raw not in labels:
             raise HTTPException(status_code=422, detail=MRF_SUBMIT_BAD_OPTION)
         stored[question_id] = raw
     for question_id, raw in given.items():

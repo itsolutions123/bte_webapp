@@ -932,6 +932,7 @@ async def duplicate_mrf_form(
                 is_required=q.is_required,
                 is_classification=q.is_classification,
                 is_position=q.is_position,
+                allow_multiple=q.allow_multiple,
                 display_order=q.display_order,
             ))
         await db.commit()
@@ -1069,6 +1070,7 @@ async def get_mrf_form(
                 is_required=q.is_required,
                 is_classification=q.is_classification,
                 is_position=q.is_position,
+                allow_multiple=q.allow_multiple,
                 display_order=q.display_order,
                 description=q.description,
             )
@@ -1147,6 +1149,9 @@ async def create_mrf_question(
         if existing is not None:
             raise HTTPException(status_code=409, detail=MRF_QUESTION_CLASSIFICATION_EXISTS)
 
+    if payload.allow_multiple and (qtype != MRF_QUESTION_TYPE_MULTIPLE_CHOICE or payload.is_classification):
+        raise HTTPException(status_code=422, detail="Multiple answers are only allowed on a Multiple Choice question.")
+
     # (z7): a Classification question is always required, whatever was sent. Otherwise the type's default (true, true, false).
     if payload.is_classification:
         is_required = True
@@ -1174,6 +1179,7 @@ async def create_mrf_question(
         is_classification=payload.is_classification,
         display_order=next_order,
         description=description,
+        allow_multiple=payload.allow_multiple,
     )
     db.add(question)
     try:
@@ -1193,6 +1199,7 @@ async def create_mrf_question(
         is_required=question.is_required,
         is_classification=question.is_classification,
         is_position=question.is_position,
+        allow_multiple=question.allow_multiple,
         display_order=question.display_order,
         description=question.description,
     )
@@ -1227,7 +1234,7 @@ async def update_mrf_question(
     if question.is_classification:
         raise HTTPException(status_code=409, detail=MRF_CLASSIFICATION_QUESTION_LOCKED)
 
-    if payload.question_text is None and payload.options is None and payload.is_required is None and payload.description is None:
+    if payload.question_text is None and payload.options is None and payload.is_required is None and payload.description is None and payload.allow_multiple is None:
         raise HTTPException(status_code=422, detail=MRF_QUESTION_UPDATE_EMPTY)
 
     new_text = None
@@ -1237,6 +1244,9 @@ async def update_mrf_question(
             raise HTTPException(status_code=422, detail=MRF_QUESTION_TEXT_REQUIRED)
         if len(new_text) > MRF_QUESTION_TEXT_MAX_LENGTH:
             raise HTTPException(status_code=422, detail=MRF_QUESTION_TEXT_TOO_LONG)
+
+    if payload.allow_multiple and question.question_type != MRF_QUESTION_TYPE_MULTIPLE_CHOICE:
+        raise HTTPException(status_code=422, detail="Multiple answers are only allowed on a Multiple Choice question.")
 
     set_description = False
     new_description = None
@@ -1289,6 +1299,8 @@ async def update_mrf_question(
         question.options = new_options
     if payload.is_required is not None:
         question.is_required = payload.is_required
+    if payload.allow_multiple is not None:
+        question.allow_multiple = payload.allow_multiple
     if set_description:
         question.description = new_description
     await db.commit()
@@ -1302,6 +1314,7 @@ async def update_mrf_question(
         is_required=question.is_required,
         is_classification=question.is_classification,
         is_position=question.is_position,
+        allow_multiple=question.allow_multiple,
         display_order=question.display_order,
         description=question.description,
     )
@@ -1439,6 +1452,7 @@ async def reorder_mrf_question(
                 is_required=q.is_required,
                 is_classification=q.is_classification,
                 is_position=q.is_position,
+                allow_multiple=q.allow_multiple,
                 display_order=q.display_order,
                 description=q.description,
             )

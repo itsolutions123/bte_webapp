@@ -193,7 +193,7 @@
                         if (value.length <= ANSWER_MAX_LENGTH) {
                             kept[q.id] = value;
                         }
-                    } else if (optionLabels(q).indexOf(value) !== -1) {
+                    } else if ((q.allow_multiple ? value.split("\n") : [value]).every(function (v) { return optionLabels(q).indexOf(v) !== -1; })) {
                         kept[q.id] = value;
                     }
                 });
@@ -255,17 +255,35 @@
                     });
                     optionsBox.appendChild(box);
                 } else {
+                    if (q.allow_multiple) {
+                        var hint = document.createElement("div");
+                        hint.className = "mrf-question-hint";
+                        hint.textContent = "Select all that apply";
+                        optionsBox.appendChild(hint);
+                    }
                     optionLabels(q).forEach(function (label) {
                         var opt = document.createElement("div");
                         var dot = document.createElement("span");
                         dot.className = "mrf-option-dot";
+                        if (q.allow_multiple) { dot.style.borderRadius = "4px"; }
                         opt.appendChild(dot);
                         opt.appendChild(document.createTextNode(label));
                         opt.tabIndex = 0;
-                        opt.setAttribute("role", "radio");
-                        opt.className = "mrf-option" + (answers[q.id] === label ? " selected" : "");
-                        opt.setAttribute("aria-checked", answers[q.id] === label ? "true" : "false");
+                        opt.setAttribute("role", q.allow_multiple ? "checkbox" : "radio");
+                        var on = q.allow_multiple ? String(answers[q.id] || "").split("\n").indexOf(label) !== -1 : answers[q.id] === label;
+                        opt.className = "mrf-option" + (on ? " selected" : "");
+                        opt.setAttribute("aria-checked", on ? "true" : "false");
                         function choose() {
+                            if (q.allow_multiple) {
+                                var now = !opt.classList.contains("selected");
+                                var picked = String(answers[q.id] || "").split("\n");
+                                answers[q.id] = optionLabels(q).filter(function (l) { return l === label ? now : picked.indexOf(l) !== -1; }).join("\n");
+                                opt.classList.toggle("selected", now);
+                                opt.setAttribute("aria-checked", now ? "true" : "false");
+                                saveDraft();
+                                qError.hidden = true;
+                                return;
+                            }
                             answers[q.id] = label;
                             saveDraft();
                             qError.hidden = true;

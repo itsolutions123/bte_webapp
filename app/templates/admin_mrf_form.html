@@ -138,6 +138,10 @@
                         <input class="form-check-input" type="checkbox" role="switch" id="mrf-q-required">
                         <label class="form-check-label small fw-bold" for="mrf-q-required">Required</label>
                     </div>
+                    <div class="form-check form-switch mt-2" id="mrf-q-multi-wrap" hidden>
+                        <input class="form-check-input" type="checkbox" role="switch" id="mrf-q-multi">
+                        <label class="form-check-label small fw-bold" for="mrf-q-multi">Allow multiple answers</label>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-sm btn-outline-dark mrf-form-btn" id="mrf-q-cancel" data-bs-dismiss="modal">Cancel</button>
@@ -395,6 +399,7 @@
                     left.appendChild(makeEl("div", "mrf-form-q-desc", q.description));
                 }
                 var typeText = q.is_classification ? "Classification" : (MRF_FORM_TYPE_LABELS[q.question_type] || q.question_type);
+                if (q.allow_multiple) { typeText += " (multiple answers)"; }
                 left.appendChild(makeEl("div", "mrf-form-q-type", typeText));
                 row.appendChild(left);
                 var right = makeEl("div", "d-flex align-items-center gap-3");
@@ -478,6 +483,12 @@
         var qAddBtn = document.getElementById("mrf-q-add");
         var qRequiredWrapEl = document.getElementById("mrf-q-required-wrap");
         var qRequiredEl = document.getElementById("mrf-q-required");
+        var qMultiWrapEl = document.getElementById("mrf-q-multi-wrap");
+        var qMultiEl = document.getElementById("mrf-q-multi");
+        qRequiredWrapEl.closest(".modal").addEventListener("show.bs.modal", function () {
+            qMultiWrapEl.hidden = qType !== "MULTIPLE_CHOICE";
+            if (!qEditId) { qMultiEl.checked = false; }
+        });
         var qType = "";
         var qSaving = false;
         var qEditId = "";
@@ -579,6 +590,7 @@
                 qRequiredWrapEl.hidden = true;
             } else {
                 qRequiredEl.checked = q.is_required === true;
+                qMultiEl.checked = q.allow_multiple === true;
                 qRequiredWrapEl.hidden = false;
             }
             bootstrap.Modal.getOrCreateInstance(qModalEl).show();
@@ -612,6 +624,7 @@
             }
             qErrorEl.hidden = true;
             qErrorEl.textContent = "";
+            if (qType === "MULTIPLE_CHOICE") { body.allow_multiple = qMultiEl.checked; }
             setQSaving(true);
             fetch(requestUrl, {
                 method: requestMethod,
