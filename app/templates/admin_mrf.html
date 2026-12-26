@@ -288,20 +288,20 @@
     </div>
 
     <div class="modal fade" id="mrfDeleteUsersModal" tabindex="-1" aria-labelledby="mrfDeleteUsersModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="mrfDeleteUsersModalLabel">Delete accounts</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <div class="modal-header border-0 align-items-start gap-3 px-4 pt-4 pb-0">
+                    <h5 class="modal-title fw-bold text-break" id="mrfDeleteUsersModalLabel">Delete account?</h5>
+                    <button type="button" class="btn-close flex-shrink-0" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
-                    <p id="mrf-delete-users-count"></p>
-                    <ul class="small mb-2 ps-3" id="mrf-delete-users-list"></ul>
+                <div class="modal-body px-4 pt-3 pb-0">
+                    <p class="d-none" id="mrf-delete-users-count"></p>
+                    <ul class="small mb-2 ps-3 text-break" id="mrf-delete-users-list"></ul>
                     <p class="mb-0">This cannot be undone.</p>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-danger" id="mrf-delete-users-confirm">Delete</button>
+                <div class="modal-footer border-0 gap-2 p-4">
+                    <button type="button" class="btn btn-outline-secondary px-3 py-2 m-0" data-bs-dismiss="modal">Keep account</button>
+                    <button type="button" class="btn btn-danger px-3 py-2 m-0" id="mrf-delete-users-confirm">Delete account</button>
                 </div>
             </div>
         </div>
@@ -369,20 +369,20 @@
     </div>
 
     <div class="modal fade" id="mrfDeleteFormsModal" tabindex="-1" aria-labelledby="mrfDeleteFormsModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="mrfDeleteFormsModalLabel">Delete forms</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <div class="modal-header border-0 align-items-start gap-3 px-4 pt-4 pb-0">
+                    <h5 class="modal-title fw-bold text-break" id="mrfDeleteFormsModalLabel">Delete form?</h5>
+                    <button type="button" class="btn-close flex-shrink-0" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
-                    <p id="mrf-delete-forms-count"></p>
-                    <ul class="small mb-2 ps-3" id="mrf-delete-forms-list"></ul>
+                <div class="modal-body px-4 pt-3 pb-0">
+                    <p class="d-none" id="mrf-delete-forms-count"></p>
+                    <ul class="small mb-2 ps-3 text-break" id="mrf-delete-forms-list"></ul>
                     <p class="mb-0">This cannot be undone.</p>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-danger" id="mrf-delete-forms-confirm">Delete</button>
+                <div class="modal-footer border-0 gap-2 p-4">
+                    <button type="button" class="btn btn-outline-secondary px-3 py-2 m-0" data-bs-dismiss="modal">Keep form</button>
+                    <button type="button" class="btn btn-danger px-3 py-2 m-0" id="mrf-delete-forms-confirm">Delete form</button>
                 </div>
             </div>
         </div>
@@ -1442,6 +1442,11 @@
                     more.textContent = MRF_DELETE_MORE_BEFORE + (people.length - MRF_DELETE_LIST_MAX) + MRF_DELETE_MORE_AFTER;
                     deleteListEl.appendChild(more);
                 }
+                var many = people.length > 1;
+                document.getElementById('mrfDeleteUsersModalLabel').textContent = many ? 'Delete ' + people.length + ' accounts?' : 'Delete "' + people[0].first_name + ' ' + people[0].last_name + '"?';
+                deleteListEl.classList.toggle('d-none', !many);
+                deleteModalEl.querySelector('.modal-footer [data-bs-dismiss]').textContent = many ? 'Keep accounts' : 'Keep account';
+                deleteConfirmBtn.textContent = many ? 'Delete accounts' : 'Delete account';
                 deleteConfirmBtn.disabled = false;
                 bootstrap.Modal.getOrCreateInstance(deleteModalEl).show();
             }
@@ -1873,6 +1878,31 @@
                 return td;
             }
 
+            function askArchive(name, onConfirm) {
+                var el = document.createElement('div');
+                el.className = 'modal fade';
+                el.tabIndex = -1;
+                el.setAttribute('aria-labelledby', 'mrfArchiveFormTitle');
+                el.setAttribute('aria-hidden', 'true');
+                el.innerHTML = '<div class="modal-dialog modal-dialog-centered" style="max-width: 440px;"><div class="modal-content">'
+                    + '<div class="modal-header border-0 align-items-start gap-3 px-4 pt-4 pb-0">'
+                    + '<h5 class="modal-title fw-bold text-break" id="mrfArchiveFormTitle"></h5>'
+                    + '<button type="button" class="btn-close flex-shrink-0" data-bs-dismiss="modal" aria-label="Close"></button></div>'
+                    + '<div class="modal-body px-4 pt-3 pb-0">'
+                    + '<p class="mb-2">Requestors will no longer see this form. Past requests are kept.</p>'
+                    + '<p class="mb-0 small text-muted">You can restore it anytime from the Archived filter.</p></div>'
+                    + '<div class="modal-footer border-0 gap-2 p-4">'
+                    + '<button type="button" class="btn btn-outline-secondary px-3 py-2 m-0" data-bs-dismiss="modal">Keep form</button>'
+                    + '<button type="button" class="btn btn-dark px-3 py-2 m-0" data-archive-confirm>Archive form</button></div>'
+                    + '</div></div>';
+                el.querySelector('#mrfArchiveFormTitle').textContent = 'Archive "' + name + '"?';
+                document.body.appendChild(el);
+                var modal = new bootstrap.Modal(el);
+                el.querySelector('[data-archive-confirm]').addEventListener('click', function () { modal.hide(); onConfirm(); });
+                el.addEventListener('hidden.bs.modal', function () { modal.dispose(); el.remove(); });
+                modal.show();
+            }
+
             function formsActionsCell(item) {
                 var td = document.createElement('td');
                 if (item.is_archived || item.has_requests) {
@@ -1881,9 +1911,7 @@
                     btn.type = 'button';
                     btn.className = 'btn btn-outline-dark btn-sm mrf-btn';
                     btn.textContent = item.is_archived ? 'Restore' : 'Archive';
-                    btn.addEventListener('click', function (e) {
-                        e.stopPropagation();
-                        if (action === 'archive' && !window.confirm('Archive "' + item.name + '"? Requestors will no longer see it.')) { return; }
+                    var run = function () {
                         btn.disabled = true;
                         fetch(MRF_FORMS_API + '/' + encodeURIComponent(item.id) + '/' + action, { method: 'POST', credentials: 'same-origin' })
                             .then(function (res) {
@@ -1893,8 +1921,12 @@
                             })
                             .catch(function () {
                                 btn.disabled = false;
-                                window.alert('Could not ' + action + ' this form. Please try again.');
+                                showFormsError('Could not ' + action + ' this form. Please try again.');
                             });
+                    };
+                    btn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        if (action === 'archive') { askArchive(item.name, run); } else { run(); }
                     });
                     td.addEventListener('click', function (e) { e.stopPropagation(); });
                     td.addEventListener('keydown', function (e) { e.stopPropagation(); });
@@ -1948,6 +1980,11 @@
                     more.textContent = MRF_FORMS_DELETE_MORE_BEFORE + (forms.length - MRF_FORMS_DELETE_LIST_MAX) + MRF_FORMS_DELETE_MORE_AFTER;
                     formsDeleteListEl.appendChild(more);
                 }
+                var many = forms.length > 1;
+                document.getElementById('mrfDeleteFormsModalLabel').textContent = many ? 'Delete ' + forms.length + ' forms?' : 'Delete "' + forms[0].name + '"?';
+                formsDeleteListEl.classList.toggle('d-none', !many);
+                formsDeleteModalEl.querySelector('.modal-footer [data-bs-dismiss]').textContent = many ? 'Keep forms' : 'Keep form';
+                formsDeleteConfirmBtn.textContent = many ? 'Delete forms' : 'Delete form';
                 formsDeleteConfirmBtn.disabled = false;
                 bootstrap.Modal.getOrCreateInstance(formsDeleteModalEl).show();
             }
