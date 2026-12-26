@@ -3262,3 +3262,12 @@ Open: Accounting Manager has no form with questions (likely why it is not open);
 - staging.bigtimeempire.com is the public job-posting site, so it has no password by design. /admin and /api/v1/admin/me there showed no admin content.
 - Website: "Page not found" page added (bte-website repo).
 - Next (proposed): length limits on apply form text fields, then resume malware scanning.
+
+## 2026-12-26 Applicant panel redesign
+
+- UI only, in app/templates/admin_applicants.html (0dbe1bf). No endpoint or schema change.
+- Header: name, job applied, phone and email with icons. Resume on the left; Personal and Application groups on the right; assessment answers collapsed by default. Actions in the bottom bar.
+- Previous/Next applicant buttons removed.
+- User reported these checks as all good: answers toggle, resume full view and Esc, "..." menu and download, close button and Esc, narrow window.
+- Not tested: Pool, Fail and Move to Candidate after the move; phone screens.
+- Cleanup later: the new panel styles are partly override rules in the template.
