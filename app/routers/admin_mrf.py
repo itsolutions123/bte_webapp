@@ -151,6 +151,9 @@ MRF_POSITION_QUESTION_TEXT = "Job Position Title"
 MRF_POSITION_QUESTION_LOCKED = "The Job Position Title question is locked."
 MRF_POSITION_QUESTION_FIRST = "The Job Position Title question must stay first."
 MRF_QUESTION_CLASSIFICATION_OPTIONS = "a Classification question must have exactly these options: " + ", ".join(MRF_CLASSIFICATION_OPTIONS)
+MRF_CLASSIFICATION_QUESTION_TEXT = "Employee Classification"
+MRF_CLASSIFICATION_QUESTION_LOCKED = "The Employee Classification question is locked."
+MRF_CLASSIFICATION_QUESTION_SECOND = "Employee Classification must stay second."
 MRF_QUESTION_CLASSIFICATION_EXISTS = "This form already has a Classification question."
 
 # Update question messages (docs/API_CONTRACT.md, PATCH /api/v1/admin/mrf/forms/{form_id}/questions/{question_id}, decided by the user 2026-11-13, part 51, (p1) to (p10)).
@@ -856,6 +859,15 @@ async def create_mrf_form(
             is_position=True,
             display_order=1,
         ))
+        db.add(MrfFormQuestion(
+            form_id=form.id,
+            question_type=MRF_QUESTION_TYPE_MULTIPLE_CHOICE,
+            question_text=MRF_CLASSIFICATION_QUESTION_TEXT,
+            options=[{"id": uuid4().hex, "text": o} for o in MRF_CLASSIFICATION_OPTIONS],
+            is_required=True,
+            is_classification=True,
+            display_order=2,
+        ))
         await db.commit()
     except IntegrityError:
         await db.rollback()
@@ -1145,6 +1157,8 @@ async def update_mrf_question(
 
     if question.is_position:
         raise HTTPException(status_code=409, detail=MRF_POSITION_QUESTION_LOCKED)
+    if question.is_classification:
+        raise HTTPException(status_code=409, detail=MRF_CLASSIFICATION_QUESTION_LOCKED)
 
     if payload.question_text is None and payload.options is None and payload.is_required is None and payload.description is None:
         raise HTTPException(status_code=422, detail=MRF_QUESTION_UPDATE_EMPTY)
@@ -1262,6 +1276,8 @@ async def delete_mrf_question(
 
     if question_row.is_position:
         raise HTTPException(status_code=409, detail=MRF_POSITION_QUESTION_LOCKED)
+    if question_row.is_classification:
+        raise HTTPException(status_code=409, detail=MRF_CLASSIFICATION_QUESTION_LOCKED)
 
     # (c4): on an ACTIVE form the last question and the Classification question stay.
     if form_row.status == MRF_FORM_STATUS_ACTIVE:
@@ -1323,6 +1339,13 @@ async def reorder_mrf_question(
     if position_id is not None and body.ordered_ids[0] != position_id:
         await db.rollback()
         raise HTTPException(status_code=422, detail=MRF_POSITION_QUESTION_FIRST)
+
+    classification_id = await db.scalar(
+        select(MrfFormQuestion.id).where(MrfFormQuestion.form_id == form_id, MrfFormQuestion.is_classification.is_(True))
+    )
+    if classification_id is not None and body.ordered_ids.index(classification_id) != (0 if position_id is None else 1):
+        await db.rollback()
+        raise HTTPException(status_code=422, detail=MRF_CLASSIFICATION_QUESTION_SECOND)
 
     for position, question_id in enumerate(body.ordered_ids, start=1):
         await db.execute(

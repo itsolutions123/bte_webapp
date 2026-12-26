@@ -102,14 +102,13 @@
                                 <button type="button" class="btn btn-outline-secondary mrf-form-element" data-question-type="YES_NO">Yes / No Question</button>
                                 <button type="button" class="btn btn-outline-secondary mrf-form-element" data-question-type="OPEN_ENDED">Open ended</button>
                                 <button type="button" class="btn btn-outline-secondary mrf-form-element" data-question-type="MULTIPLE_CHOICE">Multiple Choice</button>
-                                <button type="button" class="btn btn-outline-secondary mrf-form-element" data-question-type="CLASSIFICATION">Classification</button>
                                 <button type="button" class="btn btn-outline-secondary mrf-form-element" data-question-type="FILE_UPLOAD">Attach file</button>
                             </div>
                         </div>
                         <div class="col-9 p-4">
                             <div class="mrf-form-label">FORM CONTENTS</div>
                             <div id="mrf-form-questions"></div>
-                            <div class="mrf-form-note">Shell: Edit name, Set status and Set assignment work. The questions above come from the form's stored questions. The Yes / No Question, Open ended, Multiple Choice, Classification and Attach file buttons add a question. The Required switches do nothing yet.</div>
+                            <div class="mrf-form-note">Shell: Edit name, Set status and Set assignment work. The questions above come from the form's stored questions. The Yes / No Question, Open ended, Multiple Choice and Attach file buttons add a question. The Required switches do nothing yet.</div>
                         </div>
                     </div>
                 </div>
@@ -340,7 +339,7 @@
 
         function moveQuestion(index, step) {
             var target = index + step;
-            if (movingQuestion || target < 0 || target >= questionList.length || questionList[target].is_position) { return; }
+            if (movingQuestion || target < 0 || target >= questionList.length || questionList[target].is_position || questionList[target].is_classification) { return; }
             var ids = questionList.map(function (item) { return item.id; });
             ids[index] = questionList[target].id;
             ids[target] = questionList[index].id;
@@ -400,8 +399,8 @@
                 var right = makeEl("div", "d-flex align-items-center gap-3");
                 var moves = makeEl("div", "d-flex gap-1 flex-shrink-0");
                 moves.style.width = "60px";
-                if (!q.is_position) {
-                    moves.appendChild(makeMoveButton(i, -1, i === 0 || questions[i - 1].is_position === true));
+                if (!q.is_position && !q.is_classification) {
+                    moves.appendChild(makeMoveButton(i, -1, i === 0 || questions[i - 1].is_position === true || questions[i - 1].is_classification === true));
                     moves.appendChild(makeMoveButton(i, 1, i === questions.length - 1));
                 }
                 row.insertBefore(moves, left);
@@ -421,7 +420,7 @@
                     sw.appendChild(lab);
                     right.appendChild(sw);
                 }
-                if (q.is_position) {
+                if (q.is_position || q.is_classification) {
                     right.appendChild(makeEl("span", "mrf-form-pill mt-0", "Locked"));
                 } else {
                 var editQBtn = makeEl("button", "btn btn-sm btn-outline-dark mrf-form-btn", MRF_Q_EDIT_BUTTON_TEXT);
