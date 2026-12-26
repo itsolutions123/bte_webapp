@@ -66,7 +66,7 @@
                 nameText.textContent = form.name;
                 var sub = document.createElement("div");
                 sub.className = "mrf-form-assignment";
-                sub.textContent = form.assignment ? form.assignment : "\u2014";
+                sub.textContent = "Manpower request form \u00b7 " + form.question_count + (form.question_count === 1 ? " question" : " questions");
                 nameBox.appendChild(nameText);
                 nameBox.appendChild(sub);
 

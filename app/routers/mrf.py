@@ -175,8 +175,16 @@ async def list_portal_forms(
             .limit(page_size)
         )
     ).scalars().all()
+    counts = {}
+    if forms:
+        count_rows = await db.execute(
+            select(MrfFormQuestion.form_id, func.count())
+            .where(MrfFormQuestion.form_id.in_([f.id for f in forms]))
+            .group_by(MrfFormQuestion.form_id)
+        )
+        counts = dict(count_rows.all())
     return {
-        "data": [{"id": f.id, "name": f.name, "assignment": f.assignment} for f in forms],
+        "data": [{"id": f.id, "name": f.name, "assignment": f.assignment, "question_count": counts.get(f.id, 0)} for f in forms],
         "total": total,
         "page": page,
         "page_size": page_size,

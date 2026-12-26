@@ -500,6 +500,7 @@ class MrfPortalFormListItem(BaseModel):
     id: UUID4
     name: str
     assignment: Optional[str] = None
+    question_count: int
 
 class MrfPortalFormListResponse(BaseModel):
     data: List[MrfPortalFormListItem]
