@@ -6,10 +6,10 @@
     <title>MRF Portal - My Requests</title>
     <link rel="icon" type="image/png" href="/static/images/logo2.png">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link href="/static/mrf-portal.css?v=20261226b" rel="stylesheet">
+    <link href="/static/mrf-portal.css?v=20261226c" rel="stylesheet">
 </head>
 <body class="mrf-app-body">
-    <!-- SHELL (section 8): placeholder content only, except the footer name and avatar, which come from GET /api/v1/mrf/me. No session check. The table is filled from GET /api/v1/mrf/requests (part 78). Search, filter and New Request do nothing yet. The logout icon calls POST /api/v1/mrf/logout. The Forms link opens /mrf/forms. -->
+    <!-- SHELL (section 8): placeholder content only, except the footer name and avatar, which come from GET /api/v1/mrf/me. No session check. The table is filled from GET /api/v1/mrf/requests (part 78). Search and filter do nothing yet. New request links to /mrf/forms. The logout icon calls POST /api/v1/mrf/logout. The Forms link opens /mrf/forms. -->
     <aside class="mrf-side">
         <div class="mrf-brand">
             <img src="/static/images/logo2.png" alt="">
@@ -33,7 +33,11 @@
     <main class="mrf-main">
         <div class="mrf-alert" id="mrf-logout-message" role="alert" hidden></div>
         <div class="mrf-page-head">
-            <h1>My Requests</h1>
+            <div>
+                <h1>My Requests</h1>
+                <p class="mrf-page-sub">Track the manpower requests you have sent to HR.</p>
+            </div>
+            <a class="mrf-new-link" href="/mrf/forms">+ New request</a>
         </div>
         <div class="mrf-toolbar">
             <input class="mrf-search" type="search" placeholder="Search requests" aria-label="Search requests">
@@ -47,7 +51,7 @@
                     <tr>
                         <th>FORM</th>
                         <th>ASSIGNMENT</th>
-                        <th>DATE</th>
+                        <th>SUBMITTED</th>
                         <th>STATUS</th>
                     </tr>
                 </thead>
@@ -74,6 +78,14 @@
         var LOAD_FAILED_TEXT = "Could not load requests. Try again.";
 
         var tbody = document.getElementById("mrf-requests-body");
+
+        var STATUS_BADGES = {
+            "FOR REVIEW MRF": ["For review", "review"],
+            "ON GOING MRF": ["On going", "ongoing"],
+            "PARTIALLY CLOSED MRF": ["Partially closed", "partial"],
+            "CLOSED MRF": ["Closed", "closed"],
+            "CANCELLED MRF": ["Cancelled", "cancelled"]
+        };
 
         function showRow(text) {
             tbody.textContent = "";
@@ -112,11 +124,16 @@
                 tr.addEventListener("click", function () { window.openMrfReview(item.id); });
                 addCell(tr, item.assignment);
                 addCell(tr, formatDate(item.created_at));
-                var statusCell = addCell(tr, item.status);
+                var statusCell = addCell(tr, "");
+                var known = STATUS_BADGES[item.status];
+                var badge = document.createElement("span");
+                badge.className = "mrf-badge" + (known ? " mrf-badge-" + known[1] : "");
+                badge.textContent = known ? known[0] : item.status;
+                statusCell.appendChild(badge);
                 if (item.remarks) {
                     var remarks = document.createElement("div");
                     remarks.className = "mrf-request-remarks";
-                    remarks.textContent = item.remarks;
+                    remarks.textContent = "Remarks: " + item.remarks;
                     statusCell.appendChild(remarks);
                 }
                 tbody.appendChild(tr);

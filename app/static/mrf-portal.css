@@ -277,3 +277,13 @@ button, input, select, textarea { font-family: inherit; }
 .mrf-form-card .mrf-form-name { overflow-wrap: anywhere; }
 .mrf-form-card h2 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 800; }
 .mrf-form-card .mrf-btn-start { justify-content: center; min-height: 44px; margin-top: auto; border: 0; border-radius: 10px; background: #17140d; color: #f3d36b; font-size: 14px; font-weight: 800; }
+
+/* My Requests: New request link and status badges */
+.mrf-page-head { flex-wrap: wrap; }
+.mrf-new-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 10px; background: #17140d; color: #f3d36b; font-size: 14px; font-weight: 800; text-decoration: none; }
+.mrf-badge { display: inline-block; padding: 4px 12px; border-radius: 999px; background: #efefeb; color: #4d493f; font-size: 12px; line-height: 16px; font-weight: 800; }
+.mrf-badge-review { background: #e6eefc; color: #1d4380; }
+.mrf-badge-ongoing { background: #fbf0cc; color: #6b5300; }
+.mrf-badge-partial { background: #f1e9fb; color: #4b2e83; }
+.mrf-badge-closed { background: #e3f1e4; color: #1f5c2e; }
+.mrf-badge-cancelled { background: #fbe4e1; color: #8c2a1f; }
