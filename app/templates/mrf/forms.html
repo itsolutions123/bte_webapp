@@ -6,10 +6,10 @@
     <title>MRF Portal - Forms</title>
     <link rel="icon" type="image/png" href="/static/images/logo2.png">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link href="/static/mrf-portal.css?v=20261223b" rel="stylesheet">
+    <link href="/static/mrf-portal.css?v=20261226b" rel="stylesheet">
 </head>
 <body class="mrf-app-body">
-    <!-- Forms list: requires a portal session (require_mrf_page_session) and renders from GET /api/v1/mrf/forms (ACTIVE forms only). Each Start link goes to /mrf/forms/{form_id}. Logout and the user chip do nothing yet. -->
+    <!-- Forms list: requires a portal session (require_mrf_page_session) and renders from GET /api/v1/mrf/forms (ACTIVE forms only). Each Start link goes to /mrf/forms/{form_id}. The logout icon calls POST /api/v1/mrf/logout. -->
     <aside class="mrf-side">
         <div class="mrf-brand">
             <img src="/static/images/logo2.png" alt="">
@@ -25,19 +25,20 @@
         <div class="mrf-user">
             <div class="mrf-avatar" aria-hidden="true">{{ footer_initials }}</div>
             <div class="mrf-user-name">{{ footer_name }}</div>
-            <button type="button" class="mrf-icon-btn" aria-label="Log out" title="Not active">
+            <button type="button" id="mrf-logout" class="mrf-icon-btn" aria-label="Log out" title="Log out">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
             </button>
         </div>
     </aside>
     <main class="mrf-main">
+        <div class="mrf-alert" id="mrf-logout-message" role="alert" hidden></div>
         <div class="mrf-page-head">
             <div>
                 <h1>Forms</h1>
-                <p class="mrf-page-sub">Pick a form to start a new Manpower Request.</p>
+                <p class="mrf-page-sub">Choose the form that matches where the new hire will be assigned.</p>
             </div>
         </div>
-        <div class="mrf-table-card" id="mrf-forms-list">
+        <div class="mrf-form-grid" id="mrf-forms-list">
             <div class="mrf-empty">Loading forms...</div>
         </div>
     </main>
@@ -45,7 +46,6 @@
         (function () {
             var FORMS_URL = "/api/v1/mrf/forms?page_size=50";
             var LOGIN_PAGE = "/mrf/login";
-            var ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg>';
             var list = document.getElementById("mrf-forms-list");
 
             function showMessage(text) {
@@ -58,15 +58,11 @@
 
             function buildRow(form) {
                 var row = document.createElement("div");
-                row.className = "mrf-form-row";
-
-                var icon = document.createElement("div");
-                icon.className = "mrf-form-icon";
-                icon.innerHTML = ICON_SVG;
+                row.className = "mrf-form-card";
 
                 var nameBox = document.createElement("div");
                 nameBox.className = "mrf-form-name";
-                var nameText = document.createElement("span");
+                var nameText = document.createElement("h2");
                 nameText.textContent = form.name;
                 var sub = document.createElement("div");
                 sub.className = "mrf-form-assignment";
@@ -77,9 +73,8 @@
                 var start = document.createElement("a");
                 start.href = "/mrf/forms/" + encodeURIComponent(form.id);
                 start.className = "mrf-btn-start";
-                start.textContent = "Start";
+                start.textContent = "Start request";
 
-                row.appendChild(icon);
                 row.appendChild(nameBox);
                 row.appendChild(start);
                 return row;
@@ -113,6 +108,26 @@
                     showMessage("Could not load forms.");
                 }
             }
+
+            var logoutButton = document.getElementById("mrf-logout");
+            var logoutMessage = document.getElementById("mrf-logout-message");
+
+            logoutButton.addEventListener("click", async function () {
+                logoutButton.disabled = true;
+                logoutMessage.hidden = true;
+                try {
+                    var response = await fetch("/api/v1/mrf/logout", { method: "POST" });
+                    if (response.status === 204) {
+                        window.location.replace(LOGIN_PAGE);
+                        return;
+                    }
+                } catch (err) {
+                    // network failure: fall through to the message below
+                }
+                logoutMessage.textContent = "Could not log out. Try again.";
+                logoutMessage.hidden = false;
+                logoutButton.disabled = false;
+            });
 
             loadForms();
         })();

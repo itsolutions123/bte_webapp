@@ -269,3 +269,11 @@ button, input, select, textarea { font-family: inherit; }
 @keyframes mrf-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes mrf-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes mrf-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Forms page: one card per form */
+.mrf-form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+.mrf-form-grid .mrf-empty { grid-column: 1 / -1; }
+.mrf-form-card { display: flex; flex-direction: column; gap: 20px; padding: 24px; background: var(--mrf-card); border: 1px solid #e8e4d9; border-top: 4px solid #c9a227; border-radius: 14px; }
+.mrf-form-card .mrf-form-name { overflow-wrap: anywhere; }
+.mrf-form-card h2 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 800; }
+.mrf-form-card .mrf-btn-start { justify-content: center; min-height: 44px; margin-top: auto; border: 0; border-radius: 10px; background: #17140d; color: #f3d36b; font-size: 14px; font-weight: 800; }
