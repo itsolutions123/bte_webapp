@@ -125,6 +125,22 @@ class CandidateTagCreate(BaseModel):
     name: constr(strip_whitespace=True, min_length=1, max_length=30)
 
 
+class CandidateNoteItem(BaseModel):
+    id: UUID
+    body: str
+    author_name: Optional[str] = None
+    created_at: datetime
+
+
+class CandidateNoteListResponse(BaseModel):
+    data: List[CandidateNoteItem]
+    total: int
+
+
+class CandidateNoteCreate(BaseModel):
+    body: constr(strip_whitespace=True, min_length=1, max_length=2000)
+
+
 class AdminCandidateListItem(BaseModel):
     id: UUID
     application_id: UUID

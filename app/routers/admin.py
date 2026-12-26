@@ -20,7 +20,7 @@ from app.routers.admin_metrics import _resolve_metrics_period
 from app.database import get_db
 from app.timeutil import to_app_tz, APP_TIMEZONE
 from app.html_clean import clean_rich_text
-from app.models import Application, Applicant, Candidate, User, CandidateEvent, CandidateTag
+from app.models import Application, Applicant, Candidate, User, CandidateEvent, CandidateTag, CandidateNote
 from app.routers.auth import get_current_user, require_roles
 from app.roles import ROLE_SUPERADMIN, ROLE_MANAGER
 from app.models import Brand, BusinessUnit, Job, StatusCount, Parameter, Parameter, Form, JobQuestion, Answer, Answer
@@ -43,6 +43,7 @@ from app.schemas import (
     AdminApplicantDetail, AdminAnswerDetail, AdminApplicationDetailResponse,
     CandidateEventItem, CandidateEventListResponse,
     CandidateTagItem, CandidateTagCreate,
+    CandidateNoteItem, CandidateNoteListResponse, CandidateNoteCreate,
 )
 
 router = APIRouter()
@@ -1152,6 +1153,49 @@ async def remove_candidate_tag(candidate_id: uuid.UUID, tag_id: uuid.UUID, db: A
         raise HTTPException(status_code=404, detail="tag not found")
     await db.delete(tag)
     await db.commit()
+
+# docs/API_CONTRACT.md, Candidate notes. Add only; allowed while locked.
+@router.get("/candidates/{candidate_id}/notes", response_model=CandidateNoteListResponse)
+async def list_candidate_notes(
+    candidate_id: uuid.UUID,
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+):
+    candidate = await db.get(Candidate, candidate_id)
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="candidate not found")
+    match = CandidateNote.application_id == candidate.application_id
+    total = (await db.execute(select(func.count()).select_from(CandidateNote).where(match))).scalar_one()
+    notes = (
+        await db.execute(
+            select(CandidateNote).where(match)
+            .order_by(CandidateNote.created_at.desc(), CandidateNote.id)
+            .offset((page - 1) * limit)
+            .limit(limit)
+        )
+    ).scalars().all()
+    authors = await _user_names(db, [n.created_by_id for n in notes])
+    data = [
+        CandidateNoteItem(id=n.id, body=n.body, author_name=authors.get(n.created_by_id),
+                          created_at=to_app_tz(n.created_at))
+        for n in notes
+    ]
+    return CandidateNoteListResponse(data=data, total=total)
+
+
+@router.post("/candidates/{candidate_id}/notes", response_model=CandidateNoteItem, status_code=201)
+async def add_candidate_note(candidate_id: uuid.UUID, body: CandidateNoteCreate, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    candidate = await db.get(Candidate, candidate_id)
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="candidate not found")
+    note = CandidateNote(id=uuid.uuid4(), application_id=candidate.application_id, body=body.body,
+                         created_by_id=current_user.id, created_at=datetime.now(timezone.utc))
+    item = CandidateNoteItem(id=note.id, body=note.body, author_name=_user_display_name(current_user),
+                             created_at=to_app_tz(note.created_at))
+    db.add(note)
+    await db.commit()
+    return item
 
 @router.delete("/candidates/{candidate_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def remove_candidate(candidate_id: uuid.UUID, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):

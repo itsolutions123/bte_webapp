@@ -312,3 +312,6 @@ Candidate activity history; the app only adds rows. Columns: `id`, `application_
 
 ## candidate_tags (migration 037)
 APPLIED 2026-12-26, confirmed with \d candidate_tags. Columns: `id`, `application_id` (FK applications, cascade delete), `name` (VARCHAR(30), not null, not blank), `created_by_id` (FK users, nullable, set null), `created_at`. Unique index `uq_candidate_tags_app_name` on (`application_id`, `lower(name)`): no case-insensitive duplicates, and it also serves lookups by `application_id`. Tied to the application so tags survive moving back.
+
+## candidate_notes (migration 038)
+APPLIED 2026-12-26, confirmed with \d candidate_notes. Columns: `id`, `application_id` (FK applications, cascade delete), `body` (VARCHAR(2000), not null, not blank), `created_by_id` (FK users, nullable, set null), `created_at`. Index `idx_candidate_notes_app_created` on (`application_id`, `created_at` DESC). The app only adds rows. Tied to the application so notes survive moving back.

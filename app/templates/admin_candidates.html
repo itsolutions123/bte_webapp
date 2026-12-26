@@ -418,6 +418,8 @@
         .cand-assign .form-select:focus { border-color: var(--accent-gold); box-shadow: 0 0 0 0.2rem rgba(201, 162, 39, 0.25); }
         #cand-detail-msg { margin-bottom: 1rem; }
         .cand-details .detail-fields-title { margin-top: 0.5rem; }
+        .cand-note { padding: 0.65rem 0; border-top: 1px solid var(--border-light); }
+        .cand-note-body { font-size: 0.875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
         .cand-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem; }
         .cand-tag { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.6rem; border-radius: 999px; background-color: var(--tint); color: var(--text-main); font-size: 0.78rem; font-weight: 600; }
         .cand-tag button { background: none; border: 0; padding: 0 0.15rem; color: inherit; font: inherit; cursor: pointer; }
@@ -514,6 +516,13 @@
                     <div class="detail-field"><div class="detail-field-name">Moved to candidates</div><div class="detail-field-text" id="cand-d-moved">&mdash;</div></div>
                     </div>
                 </div>
+            </div>
+            <div class="cand-card">
+                <div class="detail-fields-title">Notes</div>
+                <textarea class="form-control mb-2" id="cand-note-input" rows="3" maxlength="2000" placeholder="Write a note" aria-label="New note"></textarea>
+                <button type="button" class="btn btn-dark fw-bold mb-2" id="cand-note-save">Save note</button>
+                <div id="cand-notes"></div>
+                <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="cand-note-more" hidden>Show more</button>
             </div>
             <div class="cand-card">
                 <div class="detail-fields-title">Activity</div>
@@ -704,6 +713,8 @@
             closeBtn.focus();
             document.getElementById('cand-tag-input').value = '';
             renderTags();
+            resetNotes();
+            loadNotes(found.id, 1);
             loadDetails(found);
             loadEvents(found.id);
             loadAssignees();
@@ -882,6 +893,74 @@
         tagInput.addEventListener('keydown', function (ev) {
             if (ev.key === 'Enter') { ev.preventDefault(); addTag(); }
         });
+        var notes = [], notesPage = 1, notesToken = 0, noteBusy = false;
+        var noteInput = document.getElementById('cand-note-input');
+        var noteSave = document.getElementById('cand-note-save');
+        var noteMore = document.getElementById('cand-note-more');
+        var notesEl = document.getElementById('cand-notes');
+        function notesUrl(id) { return '/api/v1/admin/candidates/' + encodeURIComponent(id) + '/notes'; }
+        function resetNotes() {
+            notes = [];
+            noteInput.value = '';
+            noteMore.hidden = true;
+            notesEl.textContent = 'Loading...';
+        }
+        function loadNotes(id, page) {
+            var mine = ++notesToken;
+            noteMore.disabled = true;
+            fetch(notesUrl(id) + '?page=' + page, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
+                .then(function (body) {
+                    if (mine !== notesToken || !current || current.id !== id) return;
+                    var seen = {};
+                    if (page === 1) notes = [];
+                    notes.forEach(function (n) { seen[n.id] = true; });
+                    notes = notes.concat(body.data.filter(function (n) { return !seen[n.id]; }));
+                    notesPage = page;
+                    notesEl.textContent = notes.length ? '' : 'No notes yet';
+                    notes.forEach(function (n) {
+                        var row = el('div', 'cand-note', '');
+                        row.appendChild(el('div', 'small text-muted', (n.author_name || 'Unknown user') + ' \u00b7 ' + formatWhen(n.created_at)));
+                        row.appendChild(el('div', 'cand-note-body', n.body));
+                        notesEl.appendChild(row);
+                    });
+                    noteMore.hidden = !body.data.length || notes.length >= body.total;
+                    noteMore.disabled = false;
+                })
+                .catch(function (err) {
+                    if (mine !== notesToken) return;
+                    noteMore.disabled = false;
+                    if (page === 1) notesEl.textContent = 'Could not load notes';
+                    else showPanelMsg('Could not load more notes: ' + err.message);
+                });
+        }
+        function saveNote() {
+            var text = noteInput.value.trim();
+            if (!current || noteBusy || !text) return;
+            var id = current.id;
+            noteBusy = true;
+            noteSave.disabled = true;
+            showPanelMsg('');
+            fetch(notesUrl(id), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ body: text }) })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    noteBusy = false;
+                    noteSave.disabled = false;
+                    if (!current || current.id !== id) return;
+                    noteInput.value = '';
+                    loadNotes(id, 1);
+                })
+                .catch(function (err) {
+                    noteBusy = false;
+                    noteSave.disabled = false;
+                    if (current && current.id === id) showPanelMsg('Could not save the note: ' + err.message);
+                });
+        }
+        noteSave.addEventListener('click', saveNote);
+        noteMore.addEventListener('click', function () { if (current) loadNotes(current.id, notesPage + 1); });
         function applyUpdated(updated) {
             if (!lastData || !lastData.data) return;
             var idx = -1;
