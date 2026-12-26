@@ -87,7 +87,7 @@
                                 <div class="ho-days">No movement for <span id="ho-days-text">—</span> days</div>
                                 {% endif %}
                             </div>
-                            <a class="ho-tile" id="ho-mrf-tile" href="/admin/mrf/submissions"><b id="ho-mrf">—</b>Open MRFs<small>View →</small></a>
+                            <a class="ho-tile" id="ho-mrf-tile" href="/admin/mrf/submissions"><b id="ho-mrf">—</b>MRFs waiting<small>Review now →</small></a>
                         </div>
                     </section>
                     <section class="ho-card">
@@ -135,23 +135,22 @@
         loadNewApplicants();
         setInterval(() => { if (!document.hidden) loadNewApplicants(); }, 60000);
 
-        async function loadOpenMrfs() {
+        async function loadWaitingMrfs() {
             try {
-                const responses = await Promise.all(['ON GOING MRF', 'PARTIALLY CLOSED MRF'].map(status =>
-                    fetch('/api/v1/admin/mrf/requests?page_size=1&status=' + encodeURIComponent(status))));
-                if (responses.some(res => res.status === 403)) {
+                const res = await fetch('/api/v1/admin/mrf/requests?page_size=1&status=' + encodeURIComponent('FOR REVIEW MRF'));
+                if (res.status === 403) {
                     document.getElementById('ho-mrf-tile').removeAttribute('href');
                     return;
                 }
-                if (!responses.every(res => res.ok)) return;
-                const totals = await Promise.all(responses.map(async res => (await res.json()).total));
-                if (totals.every(Number.isInteger)) document.getElementById('ho-mrf').textContent = totals[0] + totals[1];
+                if (!res.ok) return;
+                const total = (await res.json()).total;
+                if (Number.isInteger(total)) document.getElementById('ho-mrf').textContent = total;
             } catch (err) {
-                console.error('Failed to load open MRFs:', err);
+                console.error('Failed to load waiting MRFs:', err);
             }
         }
-        loadOpenMrfs();
-        setInterval(() => { if (!document.hidden) loadOpenMrfs(); }, 60000);
+        loadWaitingMrfs();
+        setInterval(() => { if (!document.hidden) loadWaitingMrfs(); }, 60000);
 
         let stalledRequest = 0;
         function showStalled(data) {

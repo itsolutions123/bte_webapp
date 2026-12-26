@@ -3338,3 +3338,10 @@ Next: finish the Hiring overview.
 - Test job "ZZ overview test" (Accounting, draft) to be archived after testing.
 
 Next: MRFs waiting tile (decide whether Open MRFs stays), All brands and date filters, View all, then replace admin.html.
+
+## 2026-12-26 Hiring overview MRFs waiting tile
+
+- The Open MRFs tile is replaced by MRFs waiting (requests For Review). No endpoint or schema change.
+- Confirmed in the browser by the user.
+
+Next: All brands and date filters, View all, then replace admin.html with the preview.
