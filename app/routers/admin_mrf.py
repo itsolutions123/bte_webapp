@@ -33,6 +33,7 @@ from app.mrf_lists import (
     MRF_QUESTION_TYPES,
     MRF_REQUEST_STATUS_CANCELLED,
     MRF_REQUEST_STATUS_CLOSED,
+    MRF_REQUEST_STATUS_FOR_REVIEW,
     MRF_REQUEST_STATUS_ON_GOING,
     MRF_REQUEST_STATUS_TRANSITIONS,
     MRF_REQUEST_STATUSES,
@@ -186,7 +187,7 @@ MRF_BULK_DELETE_TOO_MANY = f"ids must contain at most {MRF_BULK_DELETE_MAX_IDS} 
 @router.get(
     "/mrf/requests",
     response_model=MrfAdminRequestListResponse,
-    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))],
+    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER, ROLE_RECRUITER))],
 )
 async def list_mrf_requests(
     response: Response,
@@ -312,7 +313,7 @@ def _decided_by_name(first, last):
 @router.get(
     "/mrf/requests/{request_id}",
     response_model=MrfAdminRequestDetail,
-    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))],
+    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER, ROLE_RECRUITER))],
 )
 async def get_mrf_request(
     request_id: UUID,
@@ -391,7 +392,7 @@ async def get_mrf_request(
 
 @router.get(
     "/mrf/requests/{request_id}/answers/{question_id}/attachment",
-    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))],
+    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER, ROLE_RECRUITER))],
 )
 async def get_mrf_request_attachment(
     request_id: UUID,
@@ -437,7 +438,7 @@ async def update_mrf_request_status(
     request_id: UUID,
     payload: MrfRequestStatusUpdate,
     response: Response,
-    admin: User = Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER)),
+    admin: User = Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER, ROLE_RECRUITER)),
     db: AsyncSession = Depends(get_db),
 ):
     """Moves one MRF request to a new status. The row is locked while it is checked, so two admins changing the same
@@ -446,6 +447,11 @@ async def update_mrf_request_status(
     req = await db.scalar(select(MrfRequest).where(MrfRequest.id == request_id).with_for_update())
     if req is None:
         raise HTTPException(status_code=404, detail=MRF_REQUEST_NOT_FOUND)
+    # A recruiter may only take a request from For review to On Going (contract, 2026-12-26).
+    if admin.role == ROLE_RECRUITER and (
+        req.status != MRF_REQUEST_STATUS_FOR_REVIEW or payload.status != MRF_REQUEST_STATUS_ON_GOING
+    ):
+        raise HTTPException(status_code=403, detail="Forbidden.")
     allowed = MRF_REQUEST_STATUS_TRANSITIONS.get(req.status, ())
     if not allowed:
         raise HTTPException(status_code=409, detail=MRF_STATUS_ALREADY_FINAL)
@@ -585,14 +591,25 @@ async def update_mrf_request_recruiter(
     return item
 
 
-@router.get("/mrf/summary", dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))])
-async def mrf_summary(response: Response, db: AsyncSession = Depends(get_db)):
+@router.get("/mrf/summary")
+async def mrf_summary(
+    response: Response,
+    user: User = Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER, ROLE_RECRUITER)),
+    db: AsyncSession = Depends(get_db),
+):
     """Pending MRF account count for the sidebar and Users tab badges (indexed COUNT, idx_mrf_users_status)."""
     response.headers["Cache-Control"] = "no-store"
-    pending = (
-        await db.execute(select(func.count()).select_from(MrfUser).where(MrfUser.status == STATUS_PENDING))
+    pending = 0
+    if user.role != ROLE_RECRUITER:
+        pending = (
+            await db.execute(select(func.count()).select_from(MrfUser).where(MrfUser.status == STATUS_PENDING))
+        ).scalar_one()
+    for_review = (
+        await db.execute(
+            select(func.count()).select_from(MrfRequest).where(MrfRequest.status == MRF_REQUEST_STATUS_FOR_REVIEW)
+        )
     ).scalar_one()
-    return {"pending_accounts": pending}
+    return {"pending_accounts": pending, "for_review": for_review}
 
 
 @router.get(

@@ -1454,21 +1454,20 @@
         if (!badge) return;
         // Present on /admin/mrf only (Users tab badge); shows the same count as the sidebar badge.
         const usersBadge = document.getElementById('mrf-users-badge');
-        function showCount(n) {
-            [badge, usersBadge].forEach(function (b) {
-                if (!b) return;
-                if (n > 0) {
-                    b.textContent = String(n);
-                    b.hidden = false;
-                } else {
-                    b.hidden = true;
-                }
+        function showCount(total, accounts) {
+            [[badge, total], [usersBadge, accounts]].forEach(function (pair) {
+                if (!pair[0]) return;
+                const n = pair[1] || 0;
+                pair[0].textContent = String(n);
+                pair[0].hidden = !(n > 0);
             });
         }
         let delay = MRF_BADGE_POLL_MS;
         let timer = null;
         let stopped = false;
         let inFlight = false;
+        window.addEventListener('mrf:changed', function () { refreshMrfBadge(); });
+        let lastForReview = null;
 
         function schedule() {
             clearTimeout(timer);
@@ -1488,8 +1487,13 @@
                 }
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
-                const n = Number(data.pending_accounts);
-                showCount(Number.isInteger(n) ? n : 0);
+                const accounts = Number(data.pending_accounts) || 0;
+                const forReview = Number(data.for_review) || 0;
+                if (lastForReview !== null && forReview > lastForReview) {
+                    window.dispatchEvent(new CustomEvent('mrf:new'));
+                }
+                lastForReview = forReview;
+                showCount(accounts + (Number(data.for_review) || 0), accounts);
                 delay = MRF_BADGE_POLL_MS;
             } catch (err) {
                 console.error('MRF badge load failed:', err);

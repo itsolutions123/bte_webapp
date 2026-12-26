@@ -58,6 +58,7 @@
 - **NOT verified:** portal and admin sessions being non-interchangeable (the portal guard and the me endpoint are not built, so the cross-cookie tests wait for them), the 254-character email limit, and the 429 message in the browser.
 
 ## 8. MRF Admin Summary (`GET /api/v1/admin/mrf/summary`) (IMPLEMENTED and VERIFIED LIVE 2026-11-10)
+- **2026-12-26:** also returns the For review count and allows RECRUITER, who gets 0 pending accounts. Counts only.
 - **Access:** admin session required (`get_current_user` at router level) and role SUPERADMIN or MANAGER (`require_roles`, same guard as the users endpoints). Seen live: signed out 401, SUPERADMIN and MANAGER 200, RECRUITER 403.
 - **Data exposed:** one integer, the count of pending MRF accounts. No names, emails or password data.
 - **Caching:** `Cache-Control: no-store` is set in code; the header was NOT seen in a live response.
@@ -125,3 +126,7 @@
 - Edited and deleted note text is kept in candidate_events and is visible in Activity to signed-in admin users.
 - Deleting a note does not erase sensitive text. Removing it needs a manual database change with explicit confirmation.
 - Retention period: not decided. Deleting the application removes notes and events.
+
+## MRF request access for recruiters (DECIDED and IMPLEMENTED 2026-12-26)
+- RECRUITER may view MRF requests, including requester names, answers and attachments, and may move For review to On Going.
+- RECRUITER may not close, cancel, reopen or choose the credited recruiter, because closing awards points.

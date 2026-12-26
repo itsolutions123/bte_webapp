@@ -3286,3 +3286,13 @@ MRF For review (4b2c992, migration 041 applied):
 
 Approved plan, next: HR posts a job from a confirmed MRF (jobs without an MRF stay allowed). The dashboard then fills Open positions and Positions filled by unit, and an MRFs waiting tile counts For review. Assumes one MRF is for one position, possibly several people.
 Then: connect the All brands and date filters and View all, and replace admin.html with the preview (first confirm dropping job search, tally table, pass rate and brand cards).
+
+## 2026-12-26 MRF recruiter access and badge
+
+- Recruiters see MRF Submissions, can open requests and move For review to On Going. Closing, cancelling, reopening and the credited recruiter stay with Managers and Superadmins.
+- Sidebar MRF badge counts For review (plus pending portal accounts for Managers and Superadmins). It updates after a status save, and the list reloads when a new request arrives.
+- User checked in the browser: recruiter list and review, move to On Going, badge and list updates.
+- Not tested: Manager account; recruiter refusals (other changes, recruiter endpoint, Forms and Users pages); recruiter attachment view; badge with pending accounts.
+- Open: requests already On Going have no headcount and no way to add one without a status change.
+
+Next (approved): link jobs to MRFs. On Going or Partially Closed or none; recruiters can link; one MRF may have several jobs; closing an MRF leaves the job linked and open.

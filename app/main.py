@@ -264,7 +264,7 @@ async def serve_admin_metrics_recruiters(request: Request):
     # Role check: SUPERADMIN and MANAGER allowed, RECRUITER gets 403 (the same guard as /admin/mrf).
     return templates.TemplateResponse(request=request, name="admin_recruiters.html", context={**admin_sidebar_context(request), "rec_can_edit_points": getattr(getattr(request.state, "user", None), "role", "") == ROLE_SUPERADMIN}, headers=NO_STORE)
 
-@app.get("/admin/mrf", include_in_schema=False, dependencies=[Depends(require_page_session), Depends(require_page_roles(ROLE_SUPERADMIN, ROLE_MANAGER))])
+@app.get("/admin/mrf", include_in_schema=False, dependencies=[Depends(require_page_session), Depends(require_page_roles(ROLE_SUPERADMIN, ROLE_MANAGER, ROLE_RECRUITER))])
 async def serve_admin_mrf(request: Request):
     # Admin MRF section, SHELL only (section 8): static page with placeholder rows, no data fetched yet.
     # Role check: SUPERADMIN and MANAGER allowed, RECRUITER gets 403 (API_CONTRACT.md section 5).
@@ -296,7 +296,7 @@ for _mrf_tab in MRF_ADMIN_TABS:
         _make_mrf_tab_page(_mrf_tab),
         methods=["GET"],
         include_in_schema=False,
-        dependencies=[Depends(require_page_session), Depends(require_page_roles(ROLE_SUPERADMIN, ROLE_MANAGER))],
+        dependencies=[Depends(require_page_session), Depends(require_page_roles(ROLE_SUPERADMIN, ROLE_MANAGER, *((ROLE_RECRUITER,) if _mrf_tab == "submissions" else ())))],
     )
 
 # MRF single-form page (DECIDED 2026-11-12, part 42; page SHELL, part 43 step 4.2, option A): form_id is accepted but not used to fetch data yet.

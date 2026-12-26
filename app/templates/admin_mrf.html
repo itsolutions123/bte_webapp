@@ -134,6 +134,7 @@
         .mrf-status { display: inline-block; padding: 0.25rem 0.875rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); background-color: color-mix(in srgb, currentColor 14%, transparent); }
         .mrf-status[data-status="FOR REVIEW MRF"], .mrf-status[data-status="ON GOING MRF"], .mrf-status[data-status="PARTIALLY CLOSED MRF"] { color: #8A6A00; }
         .mrf-status[data-status="CLOSED MRF"], .mrf-status[data-status="ACTIVE"] { color: #15803D; }
+        .mrf-tab[hidden] { display: none; }
         .mrf-status[data-status="CANCELLED MRF"] { color: #B42318; }
         #mrf-formprev-edit:not([hidden]) { display: inline-flex; align-items: center; }
         .mrf-pager .btn { border-radius: 0.75rem; }
@@ -169,8 +170,8 @@
 
                 <div class="mrf-tabs">
                     <span class="mrf-tab active" data-tab="submissions">Submissions</span>
-                    <span class="mrf-tab" data-tab="forms">Forms</span>
-                    <span class="mrf-tab" data-tab="users">Users<span class="mrf-tab-badge" id="mrf-users-badge" hidden>0</span></span>
+                    <span class="mrf-tab" data-tab="forms"{% if request.state.user.role == 'RECRUITER' %} hidden{% endif %}>Forms</span>
+                    <span class="mrf-tab" data-tab="users"{% if request.state.user.role == 'RECRUITER' %} hidden{% endif %}>Users<span class="mrf-tab-badge" id="mrf-users-badge" hidden>0</span></span>
                 </div>
 
                 <section class="mrf-panel" data-panel="submissions">
@@ -456,6 +457,7 @@
             var MRF_REQ_STATUS_TRANSITIONS = {{ mrf_request_status_transitions | tojson }};
             var MRF_REQ_STATUS_CANCELLED = 'CANCELLED MRF';
             var MRF_REQ_STATUS_ON_GOING = 'ON GOING MRF';
+            var MRF_IS_RECRUITER = {{ (request.state.user.role == 'RECRUITER') | tojson }};
             var MRF_REQ_STATUS_SAVE_TEXT = 'Save status';
             var MRF_REQ_STATUS_CONFIRM_TEXT = 'Confirm save';
             var MRF_REQ_STATUS_REMARKS_REQUIRED_LABEL = 'Remarks (required to cancel)';
@@ -463,7 +465,7 @@
             var MRF_REQ_STATUS_REMARKS_NEEDED_TEXT = 'Add remarks to cancel a request.';
             var MRF_REQ_DECIDE_ERROR_ACCESS = 'You do not have access to decide requests.';
             var MRF_REQ_DECIDE_ERROR_OTHER = 'Could not save the status. Try again.';
-            var MRF_REQ_DECIDE_ROLE_LABELS = { SUPERADMIN: 'Super admin', MANAGER: 'Manager' };
+            var MRF_REQ_DECIDE_ROLE_LABELS = { SUPERADMIN: 'Super admin', MANAGER: 'Manager', RECRUITER: 'Recruiter' };
             var MRF_REQ_DECIDE_NAME_EMPTY = '\u2014';
             var MRF_REQ_REVIEW_LABELS = {
                 form: 'FORM', classification: 'CLASSIFICATION', department: 'DEPARTMENT', assignment: 'ASSIGNMENT',
@@ -902,6 +904,7 @@
                 decideReset();
                 decideClearError();
                 var next = d ? (MRF_REQ_STATUS_TRANSITIONS[d.status] || []) : [];
+                if (MRF_IS_RECRUITER) { next = (d && d.status === 'FOR REVIEW MRF') ? [MRF_REQ_STATUS_ON_GOING] : []; }
                 var open = next.length > 0;
                 decideCurrent = open ? d : null;
                 decideBox.hidden = !open;
@@ -965,6 +968,7 @@
                         });
                     })
                     .then(function (item) {
+                        window.dispatchEvent(new CustomEvent('mrf:changed'));
                         if (mine === reviewLatest && decideCurrent === current) {
                             var merged = Object.assign({}, current, item);
                             reviewRender(merged);
@@ -1055,6 +1059,7 @@
 
             function recruiterSetup(d) {
                 recruiterCurrent = d;
+                if (MRF_IS_RECRUITER) { recruiterBox.hidden = true; return; }
                 recruiterClearError();
                 recruiterBox.hidden = false;
                 recruiterRender();
@@ -1126,6 +1131,7 @@
             });
             reviewPrint.addEventListener('click', reviewPrintDocument);
             decideSave.addEventListener('click', decideClick);
+            window.addEventListener('mrf:new', function () { loadRequests(); });
             headcountInput.addEventListener('input', decideClearError);
             recruiterSelect.addEventListener('change', recruiterChange);
             decideSelect.addEventListener('change', function () {
