@@ -3271,3 +3271,18 @@ Open: Accounting Manager has no form with questions (likely why it is not open);
 - User reported these checks as all good: answers toggle, resume full view and Esc, "..." menu and download, close button and Esc, narrow window.
 - Not tested: Pool, Fail and Move to Candidate after the move; phone screens.
 - Cleanup later: the new panel styles are partly override rules in the template.
+
+## 2026-12-26 Hiring overview preview and MRF For review
+
+Hiring overview preview (`/admin/home?preview=1`, admin_home_preview.html; live /admin/home unchanged):
+- bcdca1f preview shell; 9c42cde New applicants; abe0669 Open MRFs; 35a4ee7 Stalled candidates (migration 040, applied); 152c080 Pipeline; 7521d5a Days to hire.
+- Still placeholders: two cards and the filters.
+- Not tested: Open MRFs with a Partially Closed request or as a role without MRF access; stalled count above 0, its 403/422 and read-only view; Failed above 0; Days to hire across several hires or months; narrow screens; accounts other than Superadmin.
+
+MRF For review (4b2c992, migration 041 applied):
+- New requests start as FOR REVIEW MRF; it moves only to On Going or Cancelled. On Going requires People needed (headcount).
+- Browser-checked: portal status, admin filter, allowed changes, required headcount, cancel.
+- Not confirmed: the headcount error clearing on typing.
+
+Approved plan, next: HR posts a job from a confirmed MRF (jobs without an MRF stay allowed). The dashboard then fills Open positions and Positions filled by unit, and an MRFs waiting tile counts For review. Assumes one MRF is for one position, possibly several people.
+Then: connect the All brands and date filters and View all, and replace admin.html with the preview (first confirm dropping job search, tally table, pass rate and brand cards).
