@@ -524,10 +524,10 @@
                 <div id="cand-notes"></div>
                 <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="cand-note-more" hidden>Show more</button>
             </div>
-            <div class="cand-card">
-                <div class="detail-fields-title">Activity</div>
-                <div id="cand-activity"></div>
-            </div>
+            <details class="cand-card">
+                <summary style="cursor: pointer;"><span class="detail-fields-title">Activity</span></summary>
+                <div id="cand-activity" style="max-height: 16rem; overflow-y: auto;" tabindex="0"></div>
+            </details>
             <button type="button" class="btn btn-outline-secondary fw-bold w-100 cand-back" id="cand-back-btn">Move back to Applicants</button>
         </div>
     </div>
