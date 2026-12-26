@@ -20,7 +20,7 @@ from app.routers.admin_metrics import _resolve_metrics_period
 from app.database import get_db
 from app.timeutil import to_app_tz, APP_TIMEZONE
 from app.html_clean import clean_rich_text
-from app.models import Application, Applicant, Candidate, User, CandidateEvent
+from app.models import Application, Applicant, Candidate, User, CandidateEvent, CandidateTag
 from app.routers.auth import get_current_user, require_roles
 from app.roles import ROLE_SUPERADMIN, ROLE_MANAGER
 from app.models import Brand, BusinessUnit, Job, StatusCount, Parameter, Parameter, Form, JobQuestion, Answer, Answer
@@ -42,6 +42,7 @@ from app.schemas import (
     AdminCandidateListItem, AdminCandidateListResponse, AdminCandidateAssignee,
     AdminApplicantDetail, AdminAnswerDetail, AdminApplicationDetailResponse,
     CandidateEventItem, CandidateEventListResponse,
+    CandidateTagItem, CandidateTagCreate,
 )
 
 router = APIRouter()
@@ -826,7 +827,22 @@ def _user_display_name(user):
     )
 
 
-def _candidate_list_item(cand, first, last, title, brand_name, classification, job_type, assignee_user, score, locked_by_name=None):
+async def _candidate_tags(db, application_ids):
+    # One query for a whole page of candidates; oldest tag first.
+    rows = (
+        await db.execute(
+            select(CandidateTag.application_id, CandidateTag.id, CandidateTag.name)
+            .where(CandidateTag.application_id.in_(application_ids))
+            .order_by(CandidateTag.created_at, CandidateTag.id)
+        )
+    ).all()
+    tags = {}
+    for application_id, tag_id, name in rows:
+        tags.setdefault(application_id, []).append(CandidateTagItem(id=tag_id, name=name))
+    return tags
+
+
+def _candidate_list_item(cand, first, last, title, brand_name, classification, job_type, assignee_user, score, locked_by_name=None, tags=None):
     # One place that turns a candidate row into the list/PATCH response item (assignee name fallback, timezone).
     assigned_to = None
     if assignee_user is not None:
@@ -845,6 +861,7 @@ def _candidate_list_item(cand, first, last, title, brand_name, classification, j
         assigned_to=assigned_to,
         locked_at=to_app_tz(cand.locked_at) if cand.locked_at else None,
         locked_by_name=locked_by_name,
+        tags=tags or [],
     )
 
 
@@ -908,11 +925,12 @@ async def list_candidates(
 
     scores = await compute_application_scores(db, [r[0].application_id for r in rows])
     lockers = await _user_names(db, [r[0].locked_by_id for r in rows])
+    tags = await _candidate_tags(db, [r[0].application_id for r in rows])
 
     items = [
         _candidate_list_item(
             cand, first, last, title, brand_name, classification, job_type, assignee_user,
-            scores.get(cand.application_id), lockers.get(cand.locked_by_id),
+            scores.get(cand.application_id), lockers.get(cand.locked_by_id), tags.get(cand.application_id),
         )
         for cand, first, last, title, brand_name, classification, job_type, assignee_user in rows
     ]
@@ -1076,9 +1094,10 @@ async def _candidate_response(db, candidate_id):
     cand, first, last, title, brand_name, classification, job_type, assignee_user = row
     scores = await compute_application_scores(db, [cand.application_id])
     lockers = await _user_names(db, [cand.locked_by_id])
+    tags = await _candidate_tags(db, [cand.application_id])
     return _candidate_list_item(
         cand, first, last, title, brand_name, classification, job_type, assignee_user,
-        scores.get(cand.application_id), lockers.get(cand.locked_by_id),
+        scores.get(cand.application_id), lockers.get(cand.locked_by_id), tags.get(cand.application_id),
     )
 
 
@@ -1104,6 +1123,35 @@ async def lock_candidate(candidate_id: uuid.UUID, db: AsyncSession = Depends(get
 @router.delete("/candidates/{candidate_id}/lock", response_model=AdminCandidateListItem, dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))])
 async def unlock_candidate(candidate_id: uuid.UUID, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
     return await _set_lock(db, candidate_id, current_user, False)
+
+# docs/API_CONTRACT.md, Candidate tags. Allowed while locked; not logged.
+@router.post("/candidates/{candidate_id}/tags", response_model=CandidateTagItem, status_code=201)
+async def add_candidate_tag(candidate_id: uuid.UUID, body: CandidateTagCreate, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    candidate = await db.get(Candidate, candidate_id)
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="candidate not found")
+    tag = CandidateTag(id=uuid.uuid4(), application_id=candidate.application_id, name=body.name,
+                       created_by_id=current_user.id)
+    item = CandidateTagItem(id=tag.id, name=tag.name)
+    db.add(tag)
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="tag already exists")
+    return item
+
+
+@router.delete("/candidates/{candidate_id}/tags/{tag_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_candidate_tag(candidate_id: uuid.UUID, tag_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    candidate = await db.get(Candidate, candidate_id)
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="candidate not found")
+    tag = await db.get(CandidateTag, tag_id)
+    if tag is None or tag.application_id != candidate.application_id:
+        raise HTTPException(status_code=404, detail="tag not found")
+    await db.delete(tag)
+    await db.commit()
 
 @router.delete("/candidates/{candidate_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def remove_candidate(candidate_id: uuid.UUID, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):

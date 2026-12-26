@@ -418,6 +418,11 @@
         .cand-assign .form-select:focus { border-color: var(--accent-gold); box-shadow: 0 0 0 0.2rem rgba(201, 162, 39, 0.25); }
         #cand-detail-msg { margin-bottom: 1rem; }
         .cand-details .detail-fields-title { margin-top: 0.5rem; }
+        .cand-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem; }
+        .cand-tag { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.6rem; border-radius: 999px; background-color: var(--tint); color: var(--text-main); font-size: 0.78rem; font-weight: 600; }
+        .cand-tag button { background: none; border: 0; padding: 0 0.15rem; color: inherit; font: inherit; cursor: pointer; }
+        .cand-tag-form { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+        .cand-tag-form input { max-width: 14rem; }
     </style>
 </head>
 <body>
@@ -455,6 +460,11 @@
                 <div class="flex-grow-1">
                     <span class="detail-name" id="cand-panel-name"></span>
                     <div class="detail-subline" id="cand-panel-subline"></div>
+                    <div class="cand-tags" id="cand-tags"></div>
+                    <div class="cand-tag-form">
+                        <input type="text" class="form-control form-control-sm" id="cand-tag-input" maxlength="30" placeholder="New tag" aria-label="New tag">
+                        <button type="button" class="btn btn-sm btn-outline-dark fw-bold" id="cand-tag-add">+ Add tag</button>
+                    </div>
                 </div>
                 <button type="button" class="detail-close" id="cand-panel-close" aria-label="Close">&times;</button>
             </div>
@@ -692,6 +702,8 @@
             panelEl.setAttribute('aria-hidden', 'false');
             backdropEl.setAttribute('aria-hidden', 'false');
             closeBtn.focus();
+            document.getElementById('cand-tag-input').value = '';
+            renderTags();
             loadDetails(found);
             loadEvents(found.id);
             loadAssignees();
@@ -800,6 +812,76 @@
                 if (current) renderLock();
             })
             .catch(function (err) { console.error('Role load failed:', err); });
+        var tagBusy = false;
+        var tagInput = document.getElementById('cand-tag-input');
+        var tagAdd = document.getElementById('cand-tag-add');
+        function renderTags() {
+            var box = document.getElementById('cand-tags');
+            box.textContent = '';
+            ((current && current.tags) || []).forEach(function (t) {
+                var chip = el('span', 'cand-tag', t.name);
+                var x = el('button', '', '\u00d7');
+                x.type = 'button';
+                x.disabled = tagBusy;
+                x.setAttribute('aria-label', 'Remove tag ' + t.name);
+                x.addEventListener('click', function () { removeTag(t.id); });
+                chip.appendChild(x);
+                box.appendChild(chip);
+            });
+            tagAdd.disabled = tagBusy;
+        }
+        function setTags(candidateId, change) {
+            var rows = ((lastData && lastData.data) || []).concat(current ? [current] : []);
+            var tags = null;
+            rows.forEach(function (r) {
+                if (r.id !== candidateId) return;
+                if (!tags) tags = change(r.tags || []);
+                r.tags = tags;
+            });
+        }
+        function tagRequest(path, options, done) {
+            var id = current.id;
+            tagBusy = true;
+            showPanelMsg('');
+            renderTags();
+            options.credentials = 'same-origin';
+            fetch('/api/v1/admin/candidates/' + encodeURIComponent(id) + '/tags' + path, options)
+                .then(function (r) {
+                    if (r.status === 204) return null;
+                    return r.json().catch(function () { return null; }).then(function (b) {
+                        if (!r.ok) throw new Error(b && typeof b.detail === 'string' ? b.detail : 'HTTP ' + r.status);
+                        return b;
+                    });
+                })
+                .then(function (body) {
+                    tagBusy = false;
+                    done(id, body);
+                    renderTags();
+                })
+                .catch(function (err) {
+                    tagBusy = false;
+                    renderTags();
+                    if (current && current.id === id) showPanelMsg('Could not update tags: ' + err.message);
+                });
+        }
+        function addTag() {
+            var name = tagInput.value.trim();
+            if (!current || tagBusy || !name) return;
+            tagRequest('', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ name: name }) }, function (id, tag) {
+                setTags(id, function (tags) { return tags.concat([tag]); });
+                if (current && current.id === id) tagInput.value = '';
+            });
+        }
+        function removeTag(tagId) {
+            if (!current || tagBusy) return;
+            tagRequest('/' + encodeURIComponent(tagId), { method: 'DELETE' }, function (id) {
+                setTags(id, function (tags) { return tags.filter(function (t) { return t.id !== tagId; }); });
+            });
+        }
+        tagAdd.addEventListener('click', addTag);
+        tagInput.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter') { ev.preventDefault(); addTag(); }
+        });
         function applyUpdated(updated) {
             if (!lastData || !lastData.data) return;
             var idx = -1;

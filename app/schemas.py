@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, UUID4, Json, StrictBool
+from pydantic import BaseModel, EmailStr, UUID4, Json, StrictBool, constr
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 from uuid import UUID
@@ -116,6 +116,15 @@ class AdminCandidateAssignee(BaseModel):
     name: str
 
 
+class CandidateTagItem(BaseModel):
+    id: UUID
+    name: str
+
+
+class CandidateTagCreate(BaseModel):
+    name: constr(strip_whitespace=True, min_length=1, max_length=30)
+
+
 class AdminCandidateListItem(BaseModel):
     id: UUID
     application_id: UUID
@@ -130,6 +139,7 @@ class AdminCandidateListItem(BaseModel):
     assigned_to: Optional[AdminCandidateAssignee] = None
     locked_at: Optional[datetime] = None
     locked_by_name: Optional[str] = None
+    tags: List[CandidateTagItem] = []
 
 
 class AdminCandidateListResponse(BaseModel):
