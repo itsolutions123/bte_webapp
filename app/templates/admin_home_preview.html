@@ -98,20 +98,7 @@
                 </div>
 
                 <div class="ho-row"><h2>Open positions</h2><span class="ho-muted">View all</span></div>
-                <div class="ho-grid ho-jobs">
-                    {% for n in range(4) %}
-                    <div class="ho-card">
-                        <div class="ho-row flex-nowrap">
-                            <div><b>Job title</b><div class="ho-muted">Brand</div></div>
-                            <div class="ho-ring">—</div>
-                        </div>
-                        <div class="ho-row">
-                            <span class="ho-tag">— days open</span>
-                            <span class="ho-muted">Recruiter</span>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
+                <div class="ho-grid ho-jobs" id="ho-positions"><div class="ho-muted">Loading…</div></div>
 
                 <div class="ho-grid ho-half">
                     <section class="ho-card">
@@ -123,11 +110,8 @@
                     </section>
                     <section class="ho-card">
                         <h2>Positions filled by unit</h2>
-                        <div class="ho-units">
-                            <div><div class="ho-ring lg">—</div><b>Head Office</b></div>
-                            <div><div class="ho-ring lg">—</div><b>Franchise</b></div>
-                            <div><div class="ho-ring lg">—</div><b>Store Ops</b></div>
-                        </div>
+                        <div class="ho-units" id="ho-units"></div>
+                        <div class="ho-muted" id="ho-unassigned" hidden></div>
                     </section>
                 </div>
             </main>
@@ -228,6 +212,61 @@
         }
         loadPipeline();
         setInterval(() => { if (!document.hidden) loadPipeline(); }, 60000);
+
+        function hoEl(tag, className, text) {
+            const el = document.createElement(tag);
+            if (className) el.className = className;
+            if (text !== undefined) el.textContent = text;
+            return el;
+        }
+        function hoRatio(filled, needed) {
+            return needed ? filled + '/' + needed : '—';
+        }
+        async function loadPositions() {
+            try {
+                const res = await fetch('/api/v1/admin/hiring-positions');
+                if (!res.ok) return;
+                const data = await res.json();
+
+                const cards = data.positions.map(p => {
+                    const card = hoEl('div', 'ho-card');
+                    const top = hoEl('div', 'ho-row flex-nowrap');
+                    const name = hoEl('div');
+                    const link = hoEl('a', 'ho-link', p.title);
+                    link.href = '/admin/brands/' + encodeURIComponent(p.brand_id);
+                    const bold = hoEl('b');
+                    bold.append(link);
+                    name.append(bold, hoEl('div', 'ho-muted', p.brand_name));
+                    const ring = hoEl('div', 'ho-ring', hoRatio(p.filled, p.needed));
+                    ring.title = 'Filled / needed';
+                    top.append(name, ring);
+                    const foot = hoEl('div', 'ho-row');
+                    foot.append(
+                        hoEl('span', 'ho-tag', p.days_open === null ? '—' : p.days_open + (p.days_open === 1 ? ' day open' : ' days open')),
+                        hoEl('span', 'ho-muted', p.recruiter_name || 'Unassigned'));
+                    card.append(top, foot);
+                    return card;
+                });
+                document.getElementById('ho-positions').replaceChildren(
+                    ...(cards.length ? cards : [hoEl('div', 'ho-muted', 'No open positions linked to an MRF.')]));
+
+                document.getElementById('ho-units').replaceChildren(...data.units.map(u => {
+                    const box = hoEl('div');
+                    const ring = hoEl('div', 'ho-ring lg', hoRatio(u.filled, u.needed));
+                    ring.title = 'Filled / needed';
+                    box.append(ring, hoEl('b', '', u.name));
+                    return box;
+                }));
+
+                const note = document.getElementById('ho-unassigned');
+                note.hidden = !data.unassigned_mrfs;
+                note.textContent = data.unassigned_mrfs + (data.unassigned_mrfs === 1 ? ' MRF' : ' MRFs') + ' not counted: no linked job or unit.';
+            } catch (err) {
+                console.error('Failed to load hiring positions:', err);
+            }
+        }
+        loadPositions();
+        setInterval(() => { if (!document.hidden) loadPositions(); }, 60000);
 
         async function loadDaysToHire() {
             try {

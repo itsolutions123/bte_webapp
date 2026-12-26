@@ -120,3 +120,6 @@ MRF_REQUEST_LINKABLE_STATUSES = ("ON GOING MRF", "PARTIALLY CLOSED MRF")
 
 # People needed can be added or corrected only in these statuses.
 MRF_HEADCOUNT_EDITABLE_STATUSES = MRF_REQUEST_LINKABLE_STATUSES
+
+# Requests counted in Positions filled by unit.
+MRF_HIRING_COUNTED_STATUSES = MRF_REQUEST_LINKABLE_STATUSES + ("CLOSED MRF",)

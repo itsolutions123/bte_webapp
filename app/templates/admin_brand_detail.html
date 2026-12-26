@@ -972,6 +972,7 @@
             const confirmBtn = document.getElementById('create-job-confirm-btn');
             const publishBtn = document.getElementById('create-job-publish-btn');
             let isActive = true;
+            let saving = false;
 
             const setState = function (state) {
                 isActive = (state === 'publish');
@@ -986,7 +987,7 @@
                 item.addEventListener('click', function () { setState(item.getAttribute('data-publish-state')); });
             });
             titleInput.addEventListener('input', function () {
-                confirmBtn.disabled = !titleInput.value.trim();
+                confirmBtn.disabled = saving || !titleInput.value.trim();
             });
             modalEl.addEventListener('show.bs.modal', function () {
                 titleInput.value = '';
@@ -998,6 +999,7 @@
                 descEditor.setContents([]);
                 reqEditor.setContents([]);
                 errorEl.classList.add('d-none');
+                saving = false;
                 confirmBtn.disabled = true;
                 setState('publish');
             });
@@ -1007,6 +1009,8 @@
                 errorEl.classList.add('d-none');
                 const title = titleInput.value.trim();
                 if (!title) { showError('Please enter a job title.'); return; }
+                if (saving) return;
+                saving = true;
                 confirmBtn.disabled = true;
                 try {
                     const res = await fetch('/api/v1/admin/brands/' + encodeURIComponent(brandId) + '/jobs', {
@@ -1044,9 +1048,10 @@
                     else showError('Could not create the job. Please try again.');
                 } catch (err) {
                     showError('Could not reach the server.');
-                } finally {
-                    confirmBtn.disabled = !titleInput.value.trim();
                 }
+                // Reached only when the save failed: success returns above and stays locked until the modal reopens.
+                saving = false;
+                confirmBtn.disabled = !titleInput.value.trim();
             });
         })();
     </script>

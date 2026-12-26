@@ -3326,3 +3326,15 @@ Next: finish the Hiring overview (Open positions and Positions filled by unit fr
 - Test request "Accounting Manager" (Head Office) is On Going; cancel it if it was only a test.
 
 Next: finish the Hiring overview.
+
+## 2026-12-26 Hiring overview positions, double-click fix
+
+- New GET /api/v1/admin/hiring-positions fills Open positions and Positions filled by unit on /admin/home?preview=1. No migration.
+- Filled = applications with status HIRED on an MRF's linked jobs, capped at People needed. Each MRF counts once, under its earliest linked job's unit. MRFs with no linked job are reported, not counted.
+- Fixed: double-clicking Confirm on Create job made two jobs.
+- User checked as SUPERADMIN: Head Office 0/3, 3 MRFs not counted, empty Open positions.
+- Not tested: position cards with data, filled above 0, Manager and Recruiter accounts.
+- Double-click fix: user reported the browser check confirmed.
+- Test job "ZZ overview test" (Accounting, draft) to be archived after testing.
+
+Next: MRFs waiting tile (decide whether Open MRFs stays), All brands and date filters, View all, then replace admin.html.

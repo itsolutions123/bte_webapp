@@ -22,6 +22,8 @@ from app.timeutil import to_app_tz, APP_TIMEZONE
 from app.html_clean import clean_rich_text
 from app.models import MrfRequest
 from app.mrf_lists import MRF_REQUEST_LINKABLE_STATUSES
+from app.mrf_lists import MRF_HIRING_COUNTED_STATUSES
+from app.schemas import HiringPosition, HiringUnit, HiringPositionsResponse
 from app.models import Application, Applicant, Candidate, User, CandidateEvent, CandidateTag, CandidateNote, HiringSetting
 from app.routers.auth import get_current_user, require_roles
 from app.roles import ROLE_SUPERADMIN, ROLE_MANAGER
@@ -2007,6 +2009,100 @@ async def get_hiring_pipeline(response: Response, db: AsyncSession = Depends(get
     )).one()
     response.headers["Cache-Control"] = "no-store"
     return HiringPipelineResponse(**row._mapping)
+
+
+@router.get("/hiring-positions", response_model=HiringPositionsResponse)
+async def get_hiring_positions(
+    response: Response,
+    limit: int = Query(4, ge=1, le=50),
+    db: AsyncSession = Depends(get_db),
+):
+    # Open positions and Positions filled by unit (docs/API_CONTRACT.md). Hired = Application.status HIRED, as in the Pipeline.
+    hired = (
+        select(Job.mrf_request_id.label("mrf_id"), func.count().label("hired"))
+        .join(Application, Application.job_id == Job.id)
+        .where(Application.status == "HIRED", Job.mrf_request_id.is_not(None))
+        .group_by(Job.mrf_request_id)
+        .subquery()
+    )
+    # LEAST ignores NULL, so a request with no headcount is not capped.
+    filled = func.least(func.coalesce(hired.c.hired, 0), MrfRequest.headcount)
+
+    open_jobs = (
+        Job.is_active.is_(True),
+        Job.archived_at.is_(None),
+        MrfRequest.status.in_(MRF_REQUEST_LINKABLE_STATUSES),
+    )
+    total = (await db.execute(
+        select(func.count()).select_from(Job).join(MrfRequest, MrfRequest.id == Job.mrf_request_id).where(*open_jobs)
+    )).scalar_one()
+    rows = (await db.execute(
+        select(
+            Job.id, Job.brand_id, Job.title, Brand.name.label("brand_name"), Job.created_at,
+            MrfRequest.headcount, filled.label("filled"), User.full_name,
+        )
+        .select_from(Job)
+        .join(Brand, Brand.id == Job.brand_id)
+        .join(MrfRequest, MrfRequest.id == Job.mrf_request_id)
+        .outerjoin(User, User.id == MrfRequest.recruiter_user_id)
+        .outerjoin(hired, hired.c.mrf_id == MrfRequest.id)
+        .where(*open_jobs)
+        .order_by(Job.created_at.desc(), Job.id)
+        .limit(limit)
+    )).all()
+    today = datetime.now(APP_TIMEZONE).date()
+    positions = [
+        HiringPosition(
+            job_id=r.id, brand_id=r.brand_id, title=r.title, brand_name=r.brand_name,
+            filled=r.filled, needed=r.headcount,
+            days_open=(today - to_app_tz(r.created_at).date()).days if r.created_at else None,
+            recruiter_name=r.full_name,
+        )
+        for r in rows
+    ]
+
+    # One unit per request: the brand's unit of its earliest-created linked job.
+    first_job = (
+        select(Job.mrf_request_id.label("mrf_id"), Brand.business_unit_id.label("unit_id"))
+        .join(Brand, Brand.id == Job.brand_id)
+        .where(Job.mrf_request_id.is_not(None))
+        .distinct(Job.mrf_request_id)
+        .order_by(Job.mrf_request_id, Job.created_at, Job.id)
+        .subquery()
+    )
+    sums = (await db.execute(
+        select(
+            first_job.c.unit_id,
+            func.count().label("requests"),
+            func.sum(filled).label("filled"),
+            func.sum(MrfRequest.headcount).label("needed"),
+        )
+        .select_from(MrfRequest)
+        .outerjoin(first_job, first_job.c.mrf_id == MrfRequest.id)
+        .outerjoin(hired, hired.c.mrf_id == MrfRequest.id)
+        .where(MrfRequest.status.in_(MRF_HIRING_COUNTED_STATUSES), MrfRequest.headcount.is_not(None))
+        .group_by(first_job.c.unit_id)
+    )).all()
+    by_unit = {r.unit_id: r for r in sums}
+    unit_rows = (await db.execute(
+        select(BusinessUnit.id, BusinessUnit.name).where(BusinessUnit.archived_at.is_(None)).order_by(BusinessUnit.name)
+    )).all()
+    units = [
+        HiringUnit(
+            id=u.id, name=u.name,
+            filled=by_unit[u.id].filled if u.id in by_unit else 0,
+            needed=by_unit[u.id].needed if u.id in by_unit else 0,
+        )
+        for u in unit_rows
+    ]
+    known = {u.id for u in unit_rows}
+    response.headers["Cache-Control"] = "no-store"
+    return HiringPositionsResponse(
+        positions=positions,
+        positions_total=total,
+        units=units,
+        unassigned_mrfs=sum(r.requests for r in sums if r.unit_id not in known),
+    )
 
 
 @router.get("/days-to-hire", response_model=DaysToHireResponse)

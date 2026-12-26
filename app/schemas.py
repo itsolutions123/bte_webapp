@@ -858,3 +858,28 @@ class DaysToHireResponse(BaseModel):
     average_days: Optional[int] = None
     hires: int
     months: List[DaysToHireMonth]
+
+
+class HiringPosition(BaseModel):
+    job_id: UUID
+    brand_id: UUID
+    title: str
+    brand_name: str
+    filled: int
+    needed: Optional[int] = None
+    days_open: Optional[int] = None
+    recruiter_name: Optional[str] = None
+
+
+class HiringUnit(BaseModel):
+    id: UUID
+    name: str
+    filled: int
+    needed: int
+
+
+class HiringPositionsResponse(BaseModel):
+    positions: List[HiringPosition]
+    positions_total: int
+    units: List[HiringUnit]
+    unassigned_mrfs: int
