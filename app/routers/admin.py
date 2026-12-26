@@ -1993,7 +1993,13 @@ async def update_stalled_days(
 
 
 @router.get("/hiring-pipeline", response_model=HiringPipelineResponse)
-async def get_hiring_pipeline(response: Response, db: AsyncSession = Depends(get_db)):
+async def get_hiring_pipeline(
+    response: Response,
+    date_from: Optional[date] = Query(None),
+    date_to: Optional[date] = Query(None),
+    db: AsyncSession = Depends(get_db),
+):
+    _, _, start, end = _resolve_metrics_period(None, date_from, date_to)
     # Cumulative funnel over all applications (docs/API_CONTRACT.md). candidates.application_id is unique, so the join adds no rows.
     hired = Application.status == "HIRED"
     row = (await db.execute(
@@ -2006,6 +2012,7 @@ async def get_hiring_pipeline(response: Response, db: AsyncSession = Depends(get
         )
         .select_from(Application)
         .outerjoin(Candidate, Candidate.application_id == Application.id)
+        .where(*_applied_between(start, end))
     )).one()
     response.headers["Cache-Control"] = "no-store"
     return HiringPipelineResponse(**row._mapping)
@@ -2015,8 +2022,17 @@ async def get_hiring_pipeline(response: Response, db: AsyncSession = Depends(get
 async def get_hiring_positions(
     response: Response,
     limit: int = Query(4, ge=1, le=50),
+    date_from: Optional[date] = Query(None),
+    date_to: Optional[date] = Query(None),
     db: AsyncSession = Depends(get_db),
 ):
+    # The date range applies to the MRF submitted date and changes only units and unassigned_mrfs.
+    _, _, start, end = _resolve_metrics_period(None, date_from, date_to)
+    submitted = []
+    if start is not None:
+        submitted.append(MrfRequest.created_at >= start)
+    if end is not None:
+        submitted.append(MrfRequest.created_at < end)
     # Open positions and Positions filled by unit (docs/API_CONTRACT.md). Hired = Application.status HIRED, as in the Pipeline.
     hired = (
         select(Job.mrf_request_id.label("mrf_id"), func.count().label("hired"))
@@ -2080,7 +2096,7 @@ async def get_hiring_positions(
         .select_from(MrfRequest)
         .outerjoin(first_job, first_job.c.mrf_id == MrfRequest.id)
         .outerjoin(hired, hired.c.mrf_id == MrfRequest.id)
-        .where(MrfRequest.status.in_(MRF_HIRING_COUNTED_STATUSES), MrfRequest.headcount.is_not(None))
+        .where(MrfRequest.status.in_(MRF_HIRING_COUNTED_STATUSES), MrfRequest.headcount.is_not(None), *submitted)
         .group_by(first_job.c.unit_id)
     )).all()
     by_unit = {r.unit_id: r for r in sums}

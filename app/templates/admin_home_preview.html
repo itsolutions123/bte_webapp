@@ -13,6 +13,7 @@
         .ho-main h1 { margin: 0; font-size: 30px; font-weight: 800; }
         .ho-main h1::after { content: ""; display: block; width: 36px; height: 3px; background: #c9a227; margin-top: 6px; }
         .ho-main h2 { margin: 0; font-size: 17px; font-weight: 800; }
+        .ho-btn.ho-date { opacity: 1; }
         .ho-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
         .ho-btn { font-weight: 700; background: #fff; border: 1px solid #d9d5c8; border-radius: 10px; min-height: 44px; padding: 0 16px; color: #171717; opacity: .6; }
         .ho-tag { font-size: 12px; background: #f8efd0; color: #6b5300; border-radius: 20px; padding: 3px 10px; vertical-align: middle; }
@@ -63,8 +64,10 @@
                 <div class="ho-row">
                     <h1>Hiring overview <span class="ho-tag">Preview</span></h1>
                     <div class="ho-row">
-                        <button type="button" class="ho-btn" disabled>All brands ▾</button>
-                        <button type="button" class="ho-btn" disabled>All time ▾</button>
+                        <label class="ho-muted">From <input type="date" class="ho-btn ho-date" id="ho-from" autocomplete="off"></label>
+                        <label class="ho-muted">To <input type="date" class="ho-btn ho-date" id="ho-to" autocomplete="off"></label>
+                        <button type="button" class="ho-btn ho-date" id="ho-clear">Clear</button>
+                        <span class="ho-muted" id="ho-date-msg" role="status"></span>
                     </div>
                 </div>
 
@@ -102,14 +105,14 @@
 
                 <div class="ho-grid ho-half">
                     <section class="ho-card">
-                        <h2>Pipeline</h2>
+                        <div class="ho-row"><h2>Pipeline</h2><span class="ho-muted" id="ho-pipe-range">All time</span></div>
                         <div class="ho-step"><span>Applied</span><span id="ho-pipe-applied">—</span></div>
                         <div class="ho-step mid"><span>Candidate</span><span id="ho-pipe-candidate">—</span></div>
                         <div class="ho-step end"><span>Hired</span><span id="ho-pipe-hired">—</span></div>
                         <div class="ho-muted text-center">Pooled <b id="ho-pipe-pooled">—</b> &nbsp; Failed <b id="ho-pipe-failed">—</b></div>
                     </section>
                     <section class="ho-card">
-                        <h2>Positions filled by unit</h2>
+                        <div class="ho-row"><h2>Positions filled by unit</h2><span class="ho-muted" id="ho-units-range">All time</span></div>
                         <div class="ho-units" id="ho-units"></div>
                         <div class="ho-muted" id="ho-unassigned" hidden></div>
                     </section>
@@ -197,11 +200,48 @@
         loadStalled();
         setInterval(() => { if (!document.hidden) loadStalled(); }, 60000);
 
+        function hoRangeQuery() {
+            const query = new URLSearchParams();
+            const from = document.getElementById('ho-from').value;
+            const to = document.getElementById('ho-to').value;
+            if (from) query.set('date_from', from);
+            if (to) query.set('date_to', to);
+            return query.size ? '?' + query : '';
+        }
+        function hoApplyRange() {
+            const from = document.getElementById('ho-from').value;
+            const to = document.getElementById('ho-to').value;
+            const bad = from && to && from > to;
+            document.getElementById('ho-date-msg').textContent = bad ? 'Start date is after end date.' : '';
+            const label = bad ? '—' : from && to ? from + ' to ' + to : from ? 'From ' + from : to ? 'Up to ' + to : 'All time';
+            document.getElementById('ho-pipe-range').textContent = label;
+            document.getElementById('ho-units-range').textContent = label;
+            // clear first, so old figures never sit under new dates
+            for (const key of ['applied', 'candidate', 'hired', 'pooled', 'failed']) {
+                document.getElementById('ho-pipe-' + key).textContent = '—';
+            }
+            document.getElementById('ho-units').replaceChildren();
+            document.getElementById('ho-unassigned').hidden = true;
+            if (bad) return;
+            loadPipeline();
+            loadPositions();
+        }
+        for (const id of ['ho-from', 'ho-to']) {
+            document.getElementById(id).addEventListener('change', hoApplyRange);
+        }
+        document.getElementById('ho-clear').addEventListener('click', () => {
+            document.getElementById('ho-from').value = '';
+            document.getElementById('ho-to').value = '';
+            hoApplyRange();
+        });
+
         async function loadPipeline() {
             try {
-                const res = await fetch('/api/v1/admin/hiring-pipeline');
+                const range = hoRangeQuery();
+                const res = await fetch('/api/v1/admin/hiring-pipeline' + range);
                 if (!res.ok) return;
                 const data = await res.json();
+                if (range !== hoRangeQuery()) return;
                 for (const key of ['applied', 'candidate', 'hired', 'pooled', 'failed']) {
                     if (Number.isInteger(data[key])) document.getElementById('ho-pipe-' + key).textContent = data[key];
                 }
@@ -223,10 +263,12 @@
         }
         async function loadPositions() {
             try {
-                const res = await fetch('/api/v1/admin/hiring-positions');
+                const range = hoRangeQuery();
+                const res = await fetch('/api/v1/admin/hiring-positions' + range);
                 if (!res.ok) return;
                 const data = await res.json();
 
+                if (range !== hoRangeQuery()) return;
                 const cards = data.positions.map(p => {
                     const card = hoEl('div', 'ho-card');
                     const top = hoEl('div', 'ho-row flex-nowrap');

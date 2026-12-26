@@ -3345,3 +3345,11 @@ Next: MRFs waiting tile (decide whether Open MRFs stays), All brands and date fi
 - Confirmed in the browser by the user.
 
 Next: All brands and date filters, View all, then replace admin.html with the preview.
+
+## 2026-12-26 Hiring overview date range
+
+- Date range (From, To, Clear) is the only filter. It changes Pipeline and Positions filled by unit.
+- Brand filter dropped: the same brand name exists in two units. The unused work is in git stash.
+- Browser-checked as SUPERADMIN. No schema change.
+
+Next: make Open positions clearer, View all, then replace admin.html with the preview.
