@@ -145,6 +145,9 @@ MRF_QUESTION_MC_DISTINCT = "MULTIPLE_CHOICE options must be distinct"
 MRF_QUESTION_OPEN_NO_OPTIONS = "OPEN_ENDED takes no options"
 MRF_QUESTION_FILE_NO_OPTIONS = "FILE_UPLOAD takes no options"
 MRF_QUESTION_CLASSIFICATION_TYPE = "is_classification is only allowed on a MULTIPLE_CHOICE question"
+MRF_POSITION_QUESTION_TEXT = "Job Position Title"
+MRF_POSITION_QUESTION_LOCKED = "The Job Position Title question is locked."
+MRF_POSITION_QUESTION_FIRST = "The Job Position Title question must stay first."
 MRF_QUESTION_CLASSIFICATION_OPTIONS = "a Classification question must have exactly these options: " + ", ".join(MRF_CLASSIFICATION_OPTIONS)
 MRF_QUESTION_CLASSIFICATION_EXISTS = "This form already has a Classification question."
 
@@ -265,6 +268,8 @@ async def list_mrf_requests(
         )
     ).all()
 
+    titles = await _position_titles(db, [row[0].id for row in rows])
+
     response.headers["Cache-Control"] = "no-store"
     return MrfAdminRequestListResponse(
         data=[
@@ -275,6 +280,7 @@ async def list_mrf_requests(
                 department=r.department,
                 assignment=r.assignment,
                 form_name=form_name,
+                position_title=titles.get(r.id),
                 created_at=to_app_tz(r.created_at),
                 status=r.status,
                 remarks=r.remarks,
@@ -291,6 +297,18 @@ async def list_mrf_requests(
         page=page,
         page_size=page_size,
     )
+
+
+async def _position_titles(db, request_ids):
+    """Each request's answer to the locked Job Position Title question, as {request_id: title}. One query."""
+    if not request_ids:
+        return {}
+    rows = await db.execute(
+        select(MrfRequestAnswer.request_id, MrfRequestAnswer.answer)
+        .join(MrfFormQuestion, MrfFormQuestion.id == MrfRequestAnswer.question_id)
+        .where(MrfRequestAnswer.request_id.in_(request_ids), MrfFormQuestion.is_position.is_(True))
+    )
+    return dict(rows.all())
 
 
 def _recruiter_item(rid, full_name, first, last, email):
@@ -359,6 +377,8 @@ async def get_mrf_request(
         )
     ).all()
 
+    titles = await _position_titles(db, [r.id])
+
     response.headers["Cache-Control"] = "no-store"
     return MrfAdminRequestDetail(
         id=r.id,
@@ -367,6 +387,7 @@ async def get_mrf_request(
         department=r.department,
         assignment=r.assignment,
         form_name=form_name,
+        position_title=titles.get(r.id),
         created_at=to_app_tz(r.created_at),
         status=r.status,
         remarks=r.remarks,
@@ -762,6 +783,15 @@ async def create_mrf_form(
     form = MrfForm(name=name, status=MRF_FORM_STATUS_DRAFT)
     db.add(form)
     try:
+        await db.flush()
+        db.add(MrfFormQuestion(
+            form_id=form.id,
+            question_type=MRF_QUESTION_TYPE_OPEN_ENDED,
+            question_text=MRF_POSITION_QUESTION_TEXT,
+            is_required=True,
+            is_position=True,
+            display_order=1,
+        ))
         await db.commit()
     except IntegrityError:
         await db.rollback()
@@ -895,6 +925,7 @@ async def get_mrf_form(
                 options=q.options,
                 is_required=q.is_required,
                 is_classification=q.is_classification,
+                is_position=q.is_position,
                 display_order=q.display_order,
                 description=q.description,
             )
@@ -1018,6 +1049,7 @@ async def create_mrf_question(
         options=question.options,
         is_required=question.is_required,
         is_classification=question.is_classification,
+        is_position=question.is_position,
         display_order=question.display_order,
         description=question.description,
     )
@@ -1046,6 +1078,9 @@ async def update_mrf_question(
     )
     if question is None:
         raise HTTPException(status_code=404, detail=MRF_QUESTION_NOT_FOUND)
+
+    if question.is_position:
+        raise HTTPException(status_code=409, detail=MRF_POSITION_QUESTION_LOCKED)
 
     if payload.question_text is None and payload.options is None and payload.is_required is None and payload.description is None:
         raise HTTPException(status_code=422, detail=MRF_QUESTION_UPDATE_EMPTY)
@@ -1121,6 +1156,7 @@ async def update_mrf_question(
         options=question.options,
         is_required=question.is_required,
         is_classification=question.is_classification,
+        is_position=question.is_position,
         display_order=question.display_order,
         description=question.description,
     )
@@ -1151,7 +1187,7 @@ async def delete_mrf_question(
 
     question_row = (
         await db.execute(
-            select(MrfFormQuestion.is_classification).where(
+            select(MrfFormQuestion.is_classification, MrfFormQuestion.is_position).where(
                 MrfFormQuestion.id == question_id,
                 MrfFormQuestion.form_id == form_id,
             )
@@ -1159,6 +1195,9 @@ async def delete_mrf_question(
     ).first()
     if question_row is None:
         raise HTTPException(status_code=404, detail=MRF_QUESTION_NOT_FOUND)
+
+    if question_row.is_position:
+        raise HTTPException(status_code=409, detail=MRF_POSITION_QUESTION_LOCKED)
 
     # (c4): on an ACTIVE form the last question and the Classification question stay.
     if form_row.status == MRF_FORM_STATUS_ACTIVE:
@@ -1214,6 +1253,13 @@ async def reorder_mrf_question(
         await db.rollback()
         raise HTTPException(status_code=422, detail=MRF_QUESTION_REORDER_MISMATCH)
 
+    position_id = await db.scalar(
+        select(MrfFormQuestion.id).where(MrfFormQuestion.form_id == form_id, MrfFormQuestion.is_position.is_(True))
+    )
+    if position_id is not None and body.ordered_ids[0] != position_id:
+        await db.rollback()
+        raise HTTPException(status_code=422, detail=MRF_POSITION_QUESTION_FIRST)
+
     for position, question_id in enumerate(body.ordered_ids, start=1):
         await db.execute(
             update(MrfFormQuestion)
@@ -1238,6 +1284,7 @@ async def reorder_mrf_question(
                 options=q.options,
                 is_required=q.is_required,
                 is_classification=q.is_classification,
+                is_position=q.is_position,
                 display_order=q.display_order,
                 description=q.description,
             )

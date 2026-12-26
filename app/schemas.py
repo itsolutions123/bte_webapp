@@ -551,6 +551,7 @@ class MrfFormQuestionItem(BaseModel):
     options: Optional[Any] = None
     is_required: bool
     is_classification: bool
+    is_position: bool
     display_order: int
     description: Optional[str] = None
 
@@ -624,6 +625,7 @@ class MrfAdminRequestListItem(BaseModel):
     department: Optional[str] = None
     assignment: str
     form_name: str
+    position_title: Optional[str] = None
     created_at: datetime
     status: str
     remarks: Optional[str] = None

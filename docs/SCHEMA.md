@@ -253,6 +253,7 @@ DECIDED 2026-11-12 (user, part 42). Same question shape as the job forms; the ea
 - is_required: set in the builder; default on for YES_NO and MULTIPLE_CHOICE, off for OPEN_ENDED.
 - No scoring columns (no answer_points, correct_answer or hard requirement).
 - Partial unique index on form_id where is_classification: at most one classification question per form (the API returns 409 on a second).
+- is_position Boolean NOT NULL default false (migration 042, APPLIED 2026-12-26): the locked Job Position Title question. Partial unique index on form_id where is_position. The migration marks the existing `Job Position Title` question, and adds one as first to every form without it.
 - Classification question: MULTIPLE_CHOICE, required, options exactly Rank and File, Supervisory, Managerial from one constant in app/mrf_lists.py; its options and flag are locked.
 - A question that has answers cannot be deleted (409). That check is IMPLEMENTED (part 66, 2026-11-17): the foreign key mrf_request_answers.question_id (no ON DELETE) blocks the delete and the handler returns 409, see docs/API_CONTRACT.md.
 

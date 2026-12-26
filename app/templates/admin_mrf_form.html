@@ -342,7 +342,7 @@
                 left.appendChild(makeEl("div", "mrf-form-q-type", typeText));
                 row.appendChild(left);
                 var right = makeEl("div", "d-flex align-items-center gap-3");
-                if (!q.is_classification) {
+                if (!q.is_classification && !q.is_position) {
                     var sw = makeEl("div", "form-check form-switch mb-0");
                     var input = document.createElement("input");
                     input.className = "form-check-input";
@@ -357,6 +357,9 @@
                     sw.appendChild(lab);
                     right.appendChild(sw);
                 }
+                if (q.is_position) {
+                    right.appendChild(makeEl("span", "mrf-form-pill mt-0", "Locked"));
+                } else {
                 var editQBtn = makeEl("button", "btn btn-sm btn-outline-dark mrf-form-btn", MRF_Q_EDIT_BUTTON_TEXT);
                 editQBtn.type = "button";
                 (function (question) {
@@ -369,6 +372,7 @@
                     removeQBtn.addEventListener("click", function () { openRemoveQuestionModal(question); });
                 })(q);
                 right.appendChild(removeQBtn);
+                }
                 row.appendChild(right);
                 card.appendChild(row);
                 if (Array.isArray(q.options) && q.question_type !== "OPEN_ENDED") {

@@ -297,6 +297,7 @@ class MrfFormQuestion(Base):
     options = Column(JSONB(none_as_null=True), nullable=True)
     is_required = Column(Boolean, nullable=False)
     is_classification = Column(Boolean, nullable=False, default=False, server_default="false")
+    is_position = Column(Boolean, nullable=False, default=False, server_default="false")  # locked Job Position Title (migration 042)
     display_order = Column(Integer, nullable=False)
     # Optional description shown under the question title (migration 026, docs/API_CONTRACT.md "Question description"). NULL when none; never an empty string.
     description = Column(String, nullable=True)
@@ -304,6 +305,7 @@ class MrfFormQuestion(Base):
     __table_args__ = (
         Index("idx_mrf_form_questions_form_id", "form_id"),
         Index("idx_mrf_form_questions_one_classification", "form_id", unique=True, postgresql_where=is_classification),
+        Index("idx_mrf_form_questions_one_position", "form_id", unique=True, postgresql_where=is_position),
     )
 
 

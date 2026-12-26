@@ -198,7 +198,7 @@
                     <div class="mrf-card">
                         <div class="table-responsive">
                             <table class="table mrf-table align-middle">
-                                <thead><tr><th>SUBMITTED BY</th><th>FORM</th><th>CLASSIFICATION</th><th>DEPARTMENT</th><th>ASSIGNMENT</th><th>DATE</th><th>STATUS</th></tr></thead>
+                                <thead><tr><th>SUBMITTED BY</th><th>FORM</th><th>JOB TITLE</th><th>CLASSIFICATION</th><th>DEPARTMENT</th><th>DATE</th><th>STATUS</th></tr></thead>
                                 <tbody id="mrf-req-body">
                                 </tbody>
                             </table>
@@ -538,9 +538,9 @@
                 var tr = document.createElement('tr');
                 tr.appendChild(reqCell(item.submitted_by));
                 tr.appendChild(reqCell(item.form_name, 'mrf-muted'));
+                tr.appendChild(reqCell(item.position_title || '\u2014', 'mrf-muted'));
                 tr.appendChild(reqCell(item.classification, 'mrf-muted'));
                 tr.appendChild(reqCell(item.department || '', 'mrf-muted'));
-                tr.appendChild(reqCell(item.assignment, 'mrf-muted'));
                 tr.appendChild(reqCell(String(item.created_at || '').slice(0, MRF_REQ_DATE_LENGTH), 'mrf-muted'));
                 var reqStTd = reqCell('', 'mrf-muted');
                 var reqStPill = document.createElement('span');
