@@ -465,6 +465,8 @@
                 <div class="detail-field-name" id="cand-stage-count">Current stage</div>
                 <div class="cand-stage-title" id="cand-stage-title">&mdash;</div>
                 <div class="small mb-3" id="cand-last-moved"></div>
+                <div class="small text-muted mb-2" id="cand-lock-info" hidden></div>
+                <button type="button" class="btn btn-dark fw-bold mb-3" id="cand-lock-btn" disabled>Lock</button>
                 <div class="cand-bar" id="cand-panel-stepper" aria-hidden="true"></div>
                 <label class="detail-field-name" for="cand-stage">Change stage</label>
                 <select class="form-select" id="cand-stage" disabled></select>
@@ -472,7 +474,7 @@
             <div class="cand-row">
                 <div class="cand-assign">
                     <label class="detail-field-name" for="cand-assignee">Assigned To</label>
-                    <select class="form-select" id="cand-assignee" disabled><option value="">Loading...</option></select>
+                    <fieldset id="cand-assign-lock"><select class="form-select" id="cand-assignee" disabled><option value="">Loading...</option></select></fieldset>
                     <div class="text-muted small mt-1" id="cand-assignee-note" hidden></div>
                 </div>
                 <div class="detail-resume">
@@ -672,6 +674,7 @@
             stageEl.disabled = busy || !current;
             document.getElementById('cand-stage-title').textContent = index < 0 ? '\u2014' : STAGES[index][1];
             document.getElementById('cand-stage-count').textContent = 'Current stage' + (index < 0 ? '' : ' \u00b7 ' + (index + 1) + ' of ' + STAGES.length);
+            renderLock();
         }
         document.getElementById('cand-stage').addEventListener('change', function () { changeStage(this.value); });
         function openPanel(id) {
@@ -718,6 +721,8 @@
             if (e.event_type === 'moved_to_candidates') return who + ' moved to Candidates';
             if (e.event_type === 'moved_back') return who + ' moved back to Applicants';
             if (e.event_type === 'stage_changed') return who + ' moved to ' + stageTitle(e.to_stage);
+            if (e.event_type === 'locked') return who + ' locked the candidate';
+            if (e.event_type === 'unlocked') return who + ' unlocked the candidate';
             return who + ' ' + e.event_type;
         }
         function loadEvents(id) {
@@ -749,6 +754,52 @@
                     listEl.textContent = 'Could not load activity';
                 });
         }
+        var lockBtn = document.getElementById('cand-lock-btn');
+        var myRole = null;
+        function renderLock() {
+            var locked = !!current && !!current.locked_at;
+            var canUnlock = myRole === 'SUPERADMIN' || myRole === 'MANAGER';
+            var info = document.getElementById('cand-lock-info');
+            lockBtn.textContent = locked ? (canUnlock ? 'Unlock' : 'Locked') : 'Lock';
+            lockBtn.disabled = busy || !current || (locked && !canUnlock);
+            info.hidden = !locked;
+            info.textContent = locked ? 'Locked by ' + (current.locked_by_name || 'Unknown user') + ' \u00b7 ' + formatWhen(current.locked_at) : '';
+            stageEl.disabled = busy || !current || locked;
+            document.getElementById('cand-assign-lock').disabled = locked;
+            document.getElementById('cand-back-btn').disabled = locked;
+        }
+        function toggleLock() {
+            if (!current || busy) return;
+            var id = current.id;
+            var method = current.locked_at ? 'DELETE' : 'POST';
+            busy = true;
+            showPanelMsg('');
+            renderStepper();
+            fetch('/api/v1/admin/candidates/' + encodeURIComponent(id) + '/lock', { method: method, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
+                .then(function (updated) {
+                    if (current && current.id === updated.id) current = updated;
+                    busy = false;
+                    applyUpdated(updated);
+                    renderStepper();
+                })
+                .catch(function (err) {
+                    busy = false;
+                    renderStepper();
+                    showPanelMsg('Could not change the lock: ' + err.message);
+                });
+        }
+        document.getElementById('cand-lock-btn').addEventListener('click', toggleLock);
+        fetch('/api/v1/admin/me', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (me) {
+                myRole = me ? me.role : null;
+                if (current) renderLock();
+            })
+            .catch(function (err) { console.error('Role load failed:', err); });
         function applyUpdated(updated) {
             if (!lastData || !lastData.data) return;
             var idx = -1;

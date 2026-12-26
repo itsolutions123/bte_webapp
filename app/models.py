@@ -163,6 +163,8 @@ class Candidate(Base):
     moved_by_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     moved_at = Column(DateTime(timezone=True), nullable=False, default=utc_now, server_default=func.now())
     stage_changed_at = Column(DateTime(timezone=True), nullable=False, default=utc_now, server_default=func.now())
+    locked_at = Column(DateTime(timezone=True), nullable=True)
+    locked_by_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
 class CandidateEvent(Base):
     # docs/SCHEMA.md "candidate_events" (migration 035). Rows are only added.

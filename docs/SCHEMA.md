@@ -306,3 +306,6 @@ ADDED 2026-11-27 (migration 033, migrations/033_mrf_recruiter_points.sql, APPLIE
 
 ## candidate_events (migration 035)
 Candidate activity history; the app only adds rows. Columns: `id`, `application_id` (FK applications, cascade delete), `actor_id` (FK users, set null), `event_type` (`moved_to_candidates`, `stage_changed`, `moved_back`, `locked`, `unlocked`), `from_stage`, `to_stage`, `created_at`. Index: (`application_id`, `created_at` DESC). Tied to the application so history survives moving back.
+
+## candidates: lock columns (migration 036)
+`locked_at` (TIMESTAMPTZ, null = not locked) and `locked_by_id` (FK users, set null). `locked_at` alone decides whether a candidate is locked.

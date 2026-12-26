@@ -826,7 +826,7 @@ def _user_display_name(user):
     )
 
 
-def _candidate_list_item(cand, first, last, title, brand_name, classification, job_type, assignee_user, score):
+def _candidate_list_item(cand, first, last, title, brand_name, classification, job_type, assignee_user, score, locked_by_name=None):
     # One place that turns a candidate row into the list/PATCH response item (assignee name fallback, timezone).
     assigned_to = None
     if assignee_user is not None:
@@ -843,6 +843,8 @@ def _candidate_list_item(cand, first, last, title, brand_name, classification, j
         stage=cand.stage,
         moved_at=to_app_tz(cand.moved_at),
         assigned_to=assigned_to,
+        locked_at=to_app_tz(cand.locked_at) if cand.locked_at else None,
+        locked_by_name=locked_by_name,
     )
 
 
@@ -905,11 +907,12 @@ async def list_candidates(
     ).all()
 
     scores = await compute_application_scores(db, [r[0].application_id for r in rows])
+    lockers = await _user_names(db, [r[0].locked_by_id for r in rows])
 
     items = [
         _candidate_list_item(
             cand, first, last, title, brand_name, classification, job_type, assignee_user,
-            scores.get(cand.application_id),
+            scores.get(cand.application_id), lockers.get(cand.locked_by_id),
         )
         for cand, first, last, title, brand_name, classification, job_type, assignee_user in rows
     ]
@@ -1045,11 +1048,70 @@ async def list_candidate_events(
     ]
     return CandidateEventListResponse(data=items, total=total)
 
-@router.delete("/candidates/{candidate_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def remove_candidate(candidate_id: uuid.UUID, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    candidate = await db.scalar(select(Candidate).where(Candidate.id == candidate_id))
+async def _user_names(db, user_ids):
+    ids = [i for i in user_ids if i is not None]
+    if not ids:
+        return {}
+    users = (await db.execute(select(User).where(User.id.in_(ids)))).scalars().all()
+    return {u.id: _user_display_name(u) for u in users}
+
+
+async def _candidate_response(db, candidate_id):
+    assignee = aliased(User)
+    row = (
+        await db.execute(
+            _candidate_joins(
+                select(
+                    Candidate, Applicant.first_name, Applicant.last_name, Job.title, Brand.name,
+                    Job.employee_classification, Job.job_type, assignee,
+                ).select_from(Candidate)
+            )
+            .outerjoin(assignee, assignee.id == Candidate.assigned_to_id)
+            .where(Candidate.id == candidate_id),
+            execution_options={"populate_existing": True},
+        )
+    ).first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="candidate not found")
+    cand, first, last, title, brand_name, classification, job_type, assignee_user = row
+    scores = await compute_application_scores(db, [cand.application_id])
+    lockers = await _user_names(db, [cand.locked_by_id])
+    return _candidate_list_item(
+        cand, first, last, title, brand_name, classification, job_type, assignee_user,
+        scores.get(cand.application_id), lockers.get(cand.locked_by_id),
+    )
+
+
+# docs/API_CONTRACT.md, Candidate lock.
+async def _set_lock(db, candidate_id, user, lock):
+    candidate = await db.get(Candidate, candidate_id, with_for_update=True)
     if candidate is None:
         raise HTTPException(status_code=404, detail="candidate not found")
+    if (candidate.locked_at is not None) != lock:
+        candidate.locked_at = func.now() if lock else None
+        candidate.locked_by_id = user.id if lock else None
+        db.add(CandidateEvent(application_id=candidate.application_id, actor_id=user.id,
+                              event_type="locked" if lock else "unlocked"))
+        await db.commit()
+    return await _candidate_response(db, candidate_id)
+
+
+@router.post("/candidates/{candidate_id}/lock", response_model=AdminCandidateListItem)
+async def lock_candidate(candidate_id: uuid.UUID, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return await _set_lock(db, candidate_id, current_user, True)
+
+
+@router.delete("/candidates/{candidate_id}/lock", response_model=AdminCandidateListItem, dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))])
+async def unlock_candidate(candidate_id: uuid.UUID, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return await _set_lock(db, candidate_id, current_user, False)
+
+@router.delete("/candidates/{candidate_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_candidate(candidate_id: uuid.UUID, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    candidate = await db.scalar(select(Candidate).where(Candidate.id == candidate_id).with_for_update())
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="candidate not found")
+    if candidate.locked_at is not None:
+        raise HTTPException(status_code=409, detail="candidate is locked")
     application = await db.get(Application, candidate.application_id, with_for_update=True)
     if application.status == "HIRED":
         await _set_application_status(db, application, "NEW")
@@ -1071,9 +1133,11 @@ async def update_candidate_stage(
     if "stage" in sent and body.stage not in CANDIDATE_STAGE_VALUES:
         raise HTTPException(status_code=422, detail="stage must be one of: " + ", ".join(CANDIDATE_STAGE_VALUES))
 
-    candidate = await db.get(Candidate, candidate_id)
+    candidate = await db.get(Candidate, candidate_id, with_for_update=True)
     if candidate is None:
         raise HTTPException(status_code=404, detail="candidate not found")
+    if candidate.locked_at is not None:
+        raise HTTPException(status_code=409, detail="candidate is locked")
 
     # The assignee (when one is set, not when cleared) must be an active, non-archived user. Checked before any
     # write so a bad assignee never leaves a half-applied change.
@@ -1109,29 +1173,7 @@ async def update_candidate_stage(
             logging.getLogger(__name__).error("Candidate update failed for candidate %s", candidate_id)
             raise HTTPException(status_code=500, detail="Database transaction failed")
 
-    assignee = aliased(User)
-    row = (
-        await db.execute(
-            _candidate_joins(
-                select(
-                    Candidate, Applicant.first_name, Applicant.last_name, Job.title, Brand.name,
-                    Job.employee_classification, Job.job_type, assignee,
-                ).select_from(Candidate)
-            )
-            .outerjoin(assignee, assignee.id == Candidate.assigned_to_id)
-            .where(Candidate.id == candidate_id),
-            execution_options={"populate_existing": True},
-        )
-    ).first()
-    if row is None:
-        raise HTTPException(status_code=404, detail="candidate not found")
-
-    cand, first, last, title, brand_name, classification, job_type, assignee_user = row
-    scores = await compute_application_scores(db, [cand.application_id])
-    return _candidate_list_item(
-        cand, first, last, title, brand_name, classification, job_type, assignee_user,
-        scores.get(cand.application_id),
-    )
+    return await _candidate_response(db, candidate_id)
 
 
 @router.get("/applications/{application_id}/resume")

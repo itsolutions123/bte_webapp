@@ -128,6 +128,8 @@ class AdminCandidateListItem(BaseModel):
     stage: str
     moved_at: datetime
     assigned_to: Optional[AdminCandidateAssignee] = None
+    locked_at: Optional[datetime] = None
+    locked_by_name: Optional[str] = None
 
 
 class AdminCandidateListResponse(BaseModel):
