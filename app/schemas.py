@@ -1,4 +1,4 @@
-from pydantic import Field
+from pydantic import Field, StrictInt
 from pydantic import BaseModel, EmailStr, UUID4, Json, StrictBool, constr
 from typing import List, Optional, Dict, Any
 from datetime import datetime
@@ -677,6 +677,11 @@ class MrfRequestRecruiterUpdate(BaseModel):
     # Body of PATCH /api/v1/admin/mrf/requests/{request_id}/recruiter. The key must be sent: null clears the recruiter,
     # a missing key is a 422 (the handler checks model_fields_set, like the candidates PATCH). A malformed id is FastAPI's own 422.
     recruiter_user_id: Optional[UUID4] = None
+
+
+class MrfRequestHeadcountUpdate(BaseModel):
+    # Body of PATCH /api/v1/admin/mrf/requests/{request_id}/headcount.
+    headcount: StrictInt = Field(ge=1, le=999)
 
 
 class MrfFormDetail(BaseModel):

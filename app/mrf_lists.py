@@ -117,3 +117,6 @@ MRF_ATTACHMENT_DEFAULT_STORAGE_PATH = "/data/mrf_attachments"
 
 # A job may be newly linked only to a request in one of these statuses.
 MRF_REQUEST_LINKABLE_STATUSES = ("ON GOING MRF", "PARTIALLY CLOSED MRF")
+
+# People needed can be added or corrected only in these statuses.
+MRF_HEADCOUNT_EDITABLE_STATUSES = MRF_REQUEST_LINKABLE_STATUSES

@@ -38,6 +38,7 @@ from app.mrf_lists import (
     MRF_REQUEST_STATUS_TRANSITIONS,
     MRF_REQUEST_STATUSES,
 )
+from app.mrf_lists import MRF_HEADCOUNT_EDITABLE_STATUSES
 from app.mrf_lists import MRF_ATTACHMENT_DEFAULT_STORAGE_PATH
 from app.roles import ROLE_MANAGER, ROLE_RECRUITER, ROLE_SUPERADMIN
 from app.routers.auth import require_roles
@@ -66,6 +67,7 @@ from app.schemas import (
     MrfBulkDeleteResponse,
     MrfBulkDeleteSkipped,
 )
+from app.schemas import MrfRequestHeadcountUpdate
 from app.timeutil import APP_TIMEZONE, to_app_tz
 
 router = APIRouter()
@@ -597,6 +599,68 @@ async def update_mrf_request_recruiter(
         department=req.department,
         assignment=req.assignment,
         form_name=form_name,
+        created_at=to_app_tz(req.created_at),
+        status=req.status,
+        remarks=req.remarks,
+        decided_at=to_app_tz(req.decided_at),
+        decided_by=_decided_by_name(dfirst, dlast),
+        decided_by_role=drole,
+        closed_at=to_app_tz(req.closed_at),
+        headcount=req.headcount,
+        recruiter=_recruiter_item(rid, rfull, rfirst, rlast, remail),
+    )
+    await db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return item
+
+
+MRF_HEADCOUNT_NOT_EDITABLE = "People needed can only be changed on an On Going or Partially Closed request."
+
+
+@router.patch(
+    "/mrf/requests/{request_id}/headcount",
+    response_model=MrfAdminRequestListItem,
+    dependencies=[Depends(require_roles(ROLE_SUPERADMIN, ROLE_MANAGER))],
+)
+async def update_mrf_request_headcount(
+    request_id: UUID,
+    payload: MrfRequestHeadcountUpdate,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+):
+    """Adds or corrects People needed. Status, decided_by, decided_at and recruiter points are not touched."""
+    req = await db.scalar(select(MrfRequest).where(MrfRequest.id == request_id).with_for_update())
+    if req is None:
+        raise HTTPException(status_code=404, detail=MRF_REQUEST_NOT_FOUND)
+    if req.status not in MRF_HEADCOUNT_EDITABLE_STATUSES:
+        raise HTTPException(status_code=409, detail=MRF_HEADCOUNT_NOT_EDITABLE)
+    req.headcount = payload.headcount
+    await db.flush()
+
+    first, last, form_name, dfirst, dlast, drole, rid, rfull, rfirst, rlast, remail = (
+        await db.execute(
+            select(
+                MrfUser.first_name, MrfUser.last_name, MrfForm.name,
+                User.first_name, User.last_name, User.role,
+                RecruiterUser.id, RecruiterUser.full_name, RecruiterUser.first_name, RecruiterUser.last_name, RecruiterUser.email,
+            )
+            .select_from(MrfRequest)
+            .join(MrfUser, MrfUser.id == MrfRequest.user_id)
+            .join(MrfForm, MrfForm.id == MrfRequest.form_id)
+            .outerjoin(User, User.id == MrfRequest.decided_by_user_id)
+            .outerjoin(RecruiterUser, RecruiterUser.id == MrfRequest.recruiter_user_id)
+            .where(MrfRequest.id == req.id)
+        )
+    ).one()
+    titles = await _position_titles(db, [req.id])
+    item = MrfAdminRequestListItem(
+        id=req.id,
+        submitted_by=(first + " " + last).strip(),
+        classification=req.classification,
+        department=req.department,
+        assignment=req.assignment,
+        form_name=form_name,
+        position_title=titles.get(req.id),
         created_at=to_app_tz(req.created_at),
         status=req.status,
         remarks=req.remarks,

@@ -209,6 +209,7 @@ async def get_portal_form(
                 "options": q.options,
                 "is_required": q.is_required,
                 "is_classification": q.is_classification,
+                "is_position": q.is_position,
                 "display_order": q.display_order,
                 "description": q.description,
             }

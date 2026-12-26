@@ -3315,3 +3315,14 @@ Next (approved): link jobs to MRFs, now migration 043. The job form's MRF picker
 - Test job "ZZ MRF link test" (IT brand, draft) to be archived.
 
 Next: finish the Hiring overview (Open positions and Positions filled by unit from the link, MRFs waiting tile).
+
+## 2026-12-26 MRF People needed edit and portal form fix
+
+- Managers and Superadmins can add or correct People needed on On Going and Partially Closed requests (PATCH /api/v1/admin/mrf/requests/{request_id}/headcount). No migration.
+- Fixed: both portal forms returned 500 because get_portal_form did not send is_position (broken by 7b53072).
+- User checked in the browser as SUPERADMIN: new number saved and kept after reopening, status unchanged, 0 rejected, no box on For Review, Head Office portal submission with a job title.
+- Not tested: Store Operations portal form, Manager and Recruiter accounts, Partially Closed, server refusals (401, 403, 404, 409, 422).
+- To check: review window shows a dash for Decided by; Department column shows Admin while the form answer was Accounting.
+- Test request "Accounting Manager" (Head Office) is On Going; cancel it if it was only a test.
+
+Next: finish the Hiring overview.

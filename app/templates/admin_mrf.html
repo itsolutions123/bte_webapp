@@ -323,6 +323,15 @@
                             <div class="text-muted small mt-1" id="mrf-recruiter-note" hidden></div>
                             <div class="text-danger small mt-2" id="mrf-recruiter-error" role="alert" hidden></div>
                         </div>
+                        <div class="mrf-paper-sec mrf-noprint" id="mrf-people-box" hidden>
+                            <div class="mrf-paper-hd">People needed</div>
+                            <label class="form-label" for="mrf-people-input">Number of people</label>
+                            <div class="d-flex gap-2">
+                                <input type="number" class="form-control" id="mrf-people-input" min="1" max="999" step="1">
+                                <button type="button" class="btn mrf-add-btn" id="mrf-people-save">Save</button>
+                            </div>
+                            <div class="text-danger small mt-2" id="mrf-people-error" role="alert" hidden></div>
+                        </div>
                         <div class="mrf-paper-sec" id="mrf-decide-box" hidden>
                             <div class="mrf-paper-hd">HR remarks</div>
                             <div class="mrf-noprint mb-3">
@@ -507,6 +516,14 @@
             var decideConfirm = null;
             var decideTimer = null;
             var decideBusy = false;
+            var MRF_REQ_HEADCOUNT_API_SUFFIX = '/headcount';
+            var MRF_REQ_HEADCOUNT_STATUSES = [MRF_REQ_STATUS_ON_GOING, 'PARTIALLY CLOSED MRF'];
+            var peopleBox = document.getElementById('mrf-people-box');
+            var peopleInput = document.getElementById('mrf-people-input');
+            var peopleSave = document.getElementById('mrf-people-save');
+            var peopleError = document.getElementById('mrf-people-error');
+            var peopleCurrent = null;
+            var peopleBusy = false;
             var recruiterBox = document.getElementById('mrf-recruiter-box');
             var recruiterSelect = document.getElementById('mrf-recruiter-select');
             var recruiterNote = document.getElementById('mrf-recruiter-note');
@@ -889,7 +906,76 @@
                 decideRefresh();
             }
 
+            function peopleShowError(text) {
+                peopleError.textContent = text;
+                peopleError.hidden = !text;
+            }
+
+            function peopleRefresh() {
+                var saved = (peopleCurrent && peopleCurrent.headcount) ? String(peopleCurrent.headcount) : '';
+                peopleInput.disabled = MRF_IS_RECRUITER || peopleBusy;
+                peopleSave.hidden = MRF_IS_RECRUITER;
+                peopleSave.disabled = peopleBusy || peopleInput.value === saved;
+            }
+
+            function peopleSetup(d) {
+                var show = !!d && MRF_REQ_HEADCOUNT_STATUSES.indexOf(d.status) !== -1;
+                peopleCurrent = show ? d : null;
+                peopleBusy = false;
+                peopleBox.hidden = !show;
+                peopleInput.value = (show && d.headcount) ? d.headcount : '';
+                peopleShowError('');
+                peopleRefresh();
+            }
+
+            function peopleClick() {
+                if (!peopleCurrent || peopleBusy || MRF_IS_RECRUITER) { return; }
+                var count = Number(peopleInput.value);
+                if (!(Number.isInteger(count) && count >= 1 && count <= 999)) {
+                    peopleShowError('Enter the number of people needed (1 to 999).');
+                    return;
+                }
+                var mine = reviewLatest;
+                var current = peopleCurrent;
+                peopleBusy = true;
+                peopleShowError('');
+                peopleRefresh();
+                fetch(MRF_REQ_API + '/' + encodeURIComponent(current.id) + MRF_REQ_HEADCOUNT_API_SUFFIX, {
+                    method: 'PATCH',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ headcount: count })
+                })
+                    .then(function (res) {
+                        if (res.ok) { return res.json(); }
+                        return res.json().catch(function () { return null; }).then(function (b) {
+                            var err = new Error('request failed');
+                            err.status = res.status;
+                            err.detail = (b && typeof b.detail === 'string') ? b.detail : '';
+                            throw err;
+                        });
+                    })
+                    .then(function (item) {
+                        loadRequests();
+                        if (mine !== reviewLatest || peopleCurrent !== current) { return; }
+                        current.headcount = item.headcount;
+                        if (recruiterCurrent) { recruiterCurrent.headcount = item.headcount; }
+                        headcountInput.value = item.headcount;
+                        peopleBusy = false;
+                        peopleRefresh();
+                        reviewRender(current);
+                    })
+                    .catch(function (err) {
+                        if (err.status === 401) { window.location.replace(MRF_REQ_LOGIN_PATH); return; }
+                        if (mine !== reviewLatest || peopleCurrent !== current) { return; }
+                        peopleBusy = false;
+                        peopleRefresh();
+                        peopleShowError(err.detail || 'Could not save People needed. Try again.');
+                    });
+            }
+
             function decideHide() {
+                peopleSetup(null);
                 recruiterHide();
                 decideCurrent = null;
                 decideBox.hidden = true;
@@ -901,6 +987,7 @@
 
             function decideSetup(d) {
                 recruiterSetup(d);
+                peopleSetup(d);
                 decideReset();
                 decideClearError();
                 var next = d ? (MRF_REQ_STATUS_TRANSITIONS[d.status] || []) : [];
@@ -1134,6 +1221,8 @@
             window.addEventListener('mrf:new', function () { loadRequests(); });
             headcountInput.addEventListener('input', decideClearError);
             recruiterSelect.addEventListener('change', recruiterChange);
+            peopleSave.addEventListener('click', peopleClick);
+            peopleInput.addEventListener('input', function () { peopleShowError(''); peopleRefresh(); });
             decideSelect.addEventListener('change', function () {
                 if (!decideBusy) { decideReset(); }
                 decideClearError();
