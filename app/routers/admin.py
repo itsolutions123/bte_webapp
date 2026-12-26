@@ -20,6 +20,8 @@ from app.routers.admin_metrics import _resolve_metrics_period
 from app.database import get_db
 from app.timeutil import to_app_tz, APP_TIMEZONE
 from app.html_clean import clean_rich_text
+from app.models import MrfRequest
+from app.mrf_lists import MRF_REQUEST_LINKABLE_STATUSES
 from app.models import Application, Applicant, Candidate, User, CandidateEvent, CandidateTag, CandidateNote, HiringSetting
 from app.routers.auth import get_current_user, require_roles
 from app.roles import ROLE_SUPERADMIN, ROLE_MANAGER
@@ -329,6 +331,18 @@ def clean_employee_classification(value: str | None) -> str | None:
     return value
 
 
+MRF_LINK_INVALID = "Choose an On Going or Partially Closed MRF."
+
+
+async def check_mrf_link(db, mrf_request_id, current_id=None):
+    """A new or changed job link must point to a linkable MRF request. Clearing or keeping the link is always allowed."""
+    if mrf_request_id is None or mrf_request_id == current_id:
+        return
+    found = await db.scalar(select(MrfRequest.status).where(MrfRequest.id == mrf_request_id))
+    if found not in MRF_REQUEST_LINKABLE_STATUSES:
+        raise HTTPException(status_code=422, detail=MRF_LINK_INVALID)
+
+
 @router.post("/brands/{brand_id}/jobs", response_model=JobResponse, status_code=status.HTTP_201_CREATED)
 async def create_job(brand_id: uuid.UUID, payload: JobCreateRequest, db: AsyncSession = Depends(get_db)):
     title = payload.title.strip()
@@ -351,6 +365,8 @@ async def create_job(brand_id: uuid.UUID, payload: JobCreateRequest, db: AsyncSe
     job_type = clean_job_type(payload.job_type)
     employee_classification = clean_employee_classification(payload.employee_classification)
 
+    await check_mrf_link(db, payload.mrf_request_id)
+
     job = Job(
         brand_id=brand.id,
         title=title,
@@ -362,6 +378,7 @@ async def create_job(brand_id: uuid.UUID, payload: JobCreateRequest, db: AsyncSe
         job_type=job_type,
         employee_classification=employee_classification,
         is_active=payload.is_active,
+        mrf_request_id=payload.mrf_request_id,
     )
     db.add(job)
     await db.commit()
@@ -380,6 +397,7 @@ async def create_job(brand_id: uuid.UUID, payload: JobCreateRequest, db: AsyncSe
         pay_information=job.pay_information,
         job_type=job.job_type,
         employee_classification=job.employee_classification,
+        mrf_request_id=job.mrf_request_id,
         created_at=to_app_tz(job.created_at),
         archived_at=to_app_tz(job.archived_at) if job.archived_at else None,
     )
@@ -407,6 +425,7 @@ async def get_brand_job(brand_id: uuid.UUID, job_id: uuid.UUID, db: AsyncSession
         pay_information=job.pay_information,
         job_type=job.job_type,
         employee_classification=job.employee_classification,
+        mrf_request_id=job.mrf_request_id,
         created_at=to_app_tz(job.created_at),
         archived_at=to_app_tz(job.archived_at) if job.archived_at else None,
     )
@@ -433,6 +452,8 @@ async def update_job(brand_id: uuid.UUID, job_id: uuid.UUID, payload: JobUpdateR
     if job.archived_at is not None:
         raise HTTPException(status_code=409, detail="job is archived")
 
+    await check_mrf_link(db, payload.mrf_request_id, job.mrf_request_id)
+
     job.title = title
     job.slug = slug
     job.description = clean_rich_text((payload.description or "").strip() or None)
@@ -442,6 +463,7 @@ async def update_job(brand_id: uuid.UUID, job_id: uuid.UUID, payload: JobUpdateR
     job.job_type = clean_job_type(payload.job_type)
     job.employee_classification = clean_employee_classification(payload.employee_classification)
     job.is_active = payload.is_active
+    job.mrf_request_id = payload.mrf_request_id
     await db.commit()
     await db.refresh(job)
 
@@ -458,6 +480,7 @@ async def update_job(brand_id: uuid.UUID, job_id: uuid.UUID, payload: JobUpdateR
         pay_information=job.pay_information,
         job_type=job.job_type,
         employee_classification=job.employee_classification,
+        mrf_request_id=job.mrf_request_id,
         created_at=to_app_tz(job.created_at),
         archived_at=to_app_tz(job.archived_at) if job.archived_at else None,
     )
@@ -494,6 +517,7 @@ async def archive_job(brand_id: uuid.UUID, job_id: uuid.UUID, db: AsyncSession =
         pay_information=job.pay_information,
         job_type=job.job_type,
         employee_classification=job.employee_classification,
+        mrf_request_id=job.mrf_request_id,
         created_at=to_app_tz(job.created_at),
         archived_at=to_app_tz(job.archived_at) if job.archived_at else None,
     )

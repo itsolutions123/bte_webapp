@@ -331,3 +331,6 @@ Company-wide hiring settings. Exactly one row.
 | updated_by_id | UUID | nullable, references users(id), ON DELETE SET NULL |
 
 The same migration adds an index on `candidates(stage_changed_at)`.
+
+## jobs: MRF link (migration 043, APPLIED 2026-12-26)
+- jobs.mrf_request_id UUID NULL, FK mrf_requests.id ON DELETE SET NULL, indexed (idx_jobs_mrf_request_id).

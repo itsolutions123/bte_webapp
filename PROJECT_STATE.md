@@ -3306,3 +3306,12 @@ Next (approved): link jobs to MRFs. On Going or Partially Closed or none; recrui
 - Not tested: edit and reorder refusals; a new portal submission with a title; recruiter view of the column.
 
 Next (approved): link jobs to MRFs, now migration 043. The job form's MRF picker shows the job title; requests without one show classification and submitter instead.
+
+## 2026-12-26 Jobs linked to MRF requests
+
+- Migration 043 applied: jobs.mrf_request_id. Create job and Edit job have an MRF request picker (On Going and Partially Closed, or None).
+- User checked in the browser: create with a link, detail view shows it, editing another field keeps it.
+- Not tested: clearing the link, the 422 for a non-linkable request, recruiter account, a linked request that is later closed or cancelled.
+- Test job "ZZ MRF link test" (IT brand, draft) to be archived.
+
+Next: finish the Hiring overview (Open positions and Positions filled by unit from the link, MRFs waiting tile).

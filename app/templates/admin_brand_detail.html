@@ -192,6 +192,9 @@
                         </div>
                     </div>
 
+                    <label for="create-job-mrf" class="form-label fw-bold">MRF request</label>
+                    <select class="form-select mb-3" id="create-job-mrf"></select>
+
                     <label class="form-label fw-bold">Description</label>
                     <div class="mb-3" id="create-job-description"></div>
 
@@ -404,6 +407,13 @@
                         <option value="Supervisory">Supervisory</option>
                         <option value="Managerial">Managerial</option>
                     </select>
+                </div>
+            </div>
+            <div class="jd-row">
+                <div class="jd-key">MRF request</div>
+                <div class="jd-val">
+                    <div class="jd-pod" id="job-detail-mrf" data-jd-view>&mdash;</div>
+                    <select class="form-select d-none" id="job-edit-mrf" data-jd-edit></select>
                 </div>
             </div>
             <div class="jd-row">
@@ -686,6 +696,7 @@
             const payInput = document.getElementById('job-edit-pay');
             const typeSelect = document.getElementById('job-edit-type');
             const classSelect = document.getElementById('job-edit-classification');
+            const mrfSelect = document.getElementById('job-edit-mrf');
             const publishBtn = document.getElementById('job-edit-publish-btn');
             const saveBtn = document.getElementById('job-detail-save-btn');
             const errorEl = document.getElementById('job-edit-error');
@@ -755,6 +766,7 @@
                 document.getElementById('job-detail-pay').textContent = loaded.pay_information || dash;
                 document.getElementById('job-detail-type').textContent = loaded.job_type || dash;
                 document.getElementById('job-detail-classification').textContent = loaded.employee_classification || dash;
+                showMrfLink(document.getElementById('job-detail-mrf'), loaded.mrf_request_id);
                 const isArchived = !!loaded.archived_at;
                 archivedBadge.classList.toggle('d-none', !isArchived);
                 editBtn.disabled = isArchived;
@@ -768,6 +780,7 @@
                 payInput.value = loaded.pay_information || '';
                 typeSelect.value = loaded.job_type || '';
                 classSelect.value = loaded.employee_classification || '';
+                fillMrfSelect(mrfSelect, loaded.mrf_request_id);
                 setRte(descEditor, loaded.description);
                 setRte(reqEditor, loaded.requirements);
                 setPublishState('draft');
@@ -794,6 +807,7 @@
                             pay_information: payInput.value.trim(),
                             job_type: typeSelect.value,
                             employee_classification: classSelect.value,
+                            mrf_request_id: mrfSelect.value || null,
                             is_active: isActive
                         })
                     });
@@ -807,6 +821,7 @@
                         document.getElementById('job-detail-pay').textContent = d.pay_information || dash;
                         document.getElementById('job-detail-type').textContent = d.job_type || dash;
                         document.getElementById('job-detail-classification').textContent = d.employee_classification || dash;
+                        showMrfLink(document.getElementById('job-detail-mrf'), d.mrf_request_id);
                         document.getElementById('job-detail-description').innerHTML = d.description || dash;
                         document.getElementById('job-detail-requirements').innerHTML = d.requirements || dash;
                         setEditing(false);
@@ -828,6 +843,71 @@
                 }
             });
         })();
+
+        // MRF link picker (docs/API_CONTRACT.md, Job to MRF link).
+        const MRF_LINK_STATUSES = ['ON GOING MRF', 'PARTIALLY CLOSED MRF'];
+        const MRF_REQUESTS_URL = '/api/v1/admin/mrf/requests';
+
+        function mrfLabel(r) {
+            const day = new Date(String(r.created_at).slice(0, 10) + 'T00:00:00')
+                .toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            const parts = r.position_title
+                ? [r.position_title, r.department, day]
+                : [r.classification, r.submitted_by, r.department, day];
+            if (r.headcount) parts.push(r.headcount + (r.headcount === 1 ? ' person' : ' people'));
+            if (MRF_LINK_STATUSES.indexOf(r.status) === -1) parts.push(r.status);
+            return parts.filter(Boolean).join(' \u00b7 ');
+        }
+
+        async function getMrfJson(url) {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('MRF request failed: ' + res.status);
+            return res.json();
+        }
+
+        async function showMrfLink(el, id) {
+            el.dataset.mrfId = id || '';
+            el.textContent = id ? 'Loading\u2026' : '\u2014';
+            if (!id) return;
+            let text = 'Linked (could not load details)';
+            try { text = mrfLabel(await getMrfJson(MRF_REQUESTS_URL + '/' + encodeURIComponent(id))); }
+            catch (err) { console.error(err); }
+            if (el.dataset.mrfId === id) el.textContent = text;
+        }
+
+        async function fillMrfSelect(select, currentId) {
+            const token = String(Date.now()) + Math.random();
+            select.dataset.token = token;
+            select.textContent = '';
+            select.add(new Option('None', ''));
+            if (currentId) select.add(new Option('Current MRF', currentId, true, true));
+            try {
+                const items = [];
+                for (const status of MRF_LINK_STATUSES) {
+                    let page = 1, seen = 0, body;
+                    do {
+                        body = await getMrfJson(MRF_REQUESTS_URL + '?status=' + encodeURIComponent(status) + '&page=' + page);
+                        items.push.apply(items, body.data);
+                        seen += body.data.length;
+                        page += 1;
+                    } while (body.data.length && seen < body.total);
+                }
+                if (currentId && !items.some(function (r) { return r.id === currentId; })) {
+                    items.push(await getMrfJson(MRF_REQUESTS_URL + '/' + encodeURIComponent(currentId)));
+                }
+                if (select.dataset.token !== token) return;
+                const chosen = select.value;
+                select.textContent = '';
+                select.add(new Option('None', ''));
+                items.forEach(function (r) { select.add(new Option(mrfLabel(r), r.id)); });
+                select.value = chosen;
+            } catch (err) {
+                console.error('Failed to load MRF requests:', err);
+                if (select.dataset.token === token) select.add(new Option('Could not load MRF requests', '__error', false, false));
+                const bad = select.querySelector('option[value="__error"]');
+                if (bad) bad.disabled = true;
+            }
+        }
 
         // Archive: confirm dialog, then POST /api/v1/admin/brands/{brand_id}/jobs/{job_id}/archive
         (function () {
@@ -882,6 +962,7 @@
             const payInput = document.getElementById('create-job-pay');
             const typeSelect = document.getElementById('create-job-type');
             const classSelect = document.getElementById('create-job-classification');
+            const mrfSelect = document.getElementById('create-job-mrf');
             // Rich text (Quill 1.3.7, vendored): only the formats the server allowlist keeps (docs/SECURITY.md section 6).
             const rteOptions = JOB_RTE_OPTIONS;
             const descEditor = new Quill('#create-job-description', Object.assign({ placeholder: 'Description' }, rteOptions));
@@ -913,6 +994,7 @@
                 payInput.value = '';
                 typeSelect.value = '';
                 classSelect.value = '';
+                fillMrfSelect(mrfSelect, null);
                 descEditor.setContents([]);
                 reqEditor.setContents([]);
                 errorEl.classList.add('d-none');
@@ -936,6 +1018,7 @@
                             pay_information: payInput.value.trim(),
                             job_type: typeSelect.value,
                             employee_classification: classSelect.value,
+                            mrf_request_id: mrfSelect.value || null,
                             description: editorHtml(descEditor),
                             requirements: editorHtml(reqEditor),
                             is_active: isActive
@@ -953,7 +1036,11 @@
                         return;
                     }
                     if (res.status === 404) showError('This brand no longer exists.');
-                    else if (res.status === 422) showError('Please enter a valid job title.');
+                    else if (res.status === 422) {
+                        let detail = '';
+                        try { detail = (await res.json()).detail; } catch (e) { detail = ''; }
+                        showError(typeof detail === 'string' && detail ? detail : 'Please check the fields and try again.');
+                    }
                     else showError('Could not create the job. Please try again.');
                 } catch (err) {
                     showError('Could not reach the server.');

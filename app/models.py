@@ -51,6 +51,10 @@ class Job(Base):
     employee_classification = Column(String, nullable=True)
     assignee_user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, index=True)
 
+    mrf_request_id = Column(UUID(as_uuid=True), ForeignKey("mrf_requests.id", ondelete="SET NULL"), nullable=True)  # migration 043
+
+    __table_args__ = (Index("idx_jobs_mrf_request_id", "mrf_request_id"),)
+
     brand = relationship("Brand", back_populates="jobs")
     questions = relationship("JobQuestion", back_populates="job")
     applications = relationship("Application", back_populates="job")

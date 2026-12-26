@@ -255,6 +255,7 @@ class JobCreateRequest(BaseModel):
     job_type: Optional[str] = None
     employee_classification: Optional[str] = None
     is_active: bool = False
+    mrf_request_id: Optional[UUID4] = None
 
 class JobUpdateRequest(BaseModel):
     title: str
@@ -265,6 +266,7 @@ class JobUpdateRequest(BaseModel):
     job_type: Optional[str] = None
     employee_classification: Optional[str] = None
     is_active: bool
+    mrf_request_id: Optional[UUID4] = None
 
 class JobResponse(BaseModel):
     id: UUID4
@@ -275,6 +277,7 @@ class JobResponse(BaseModel):
     requirements: Optional[str] = None
     is_active: bool
     form_id: Optional[UUID4] = None
+    mrf_request_id: Optional[UUID4] = None
     location: Optional[str] = None
     pay_information: Optional[str] = None
     job_type: Optional[str] = None
