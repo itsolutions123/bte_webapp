@@ -317,3 +317,9 @@ button, input, select, textarea { font-family: inherit; }
 /* My Requests: date range fields */
 .mrf-date { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #6b665a; }
 .mrf-date .mrf-filter { flex: 1; min-width: 0; }
+
+.mrf-pager { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 16px; font-size: 14px; color: #6b665a; }
+.mrf-pager[hidden] { display: none; }
+.mrf-pager div { display: flex; align-items: center; gap: 12px; }
+.mrf-pager button { min-height: 44px; padding: 0 16px; border: 1px solid #d9d3c3; border-radius: 8px; background: #fff; color: #1c1a14; font: inherit; font-weight: 700; cursor: pointer; }
+.mrf-pager button:disabled { opacity: 0.4; cursor: default; }
