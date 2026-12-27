@@ -3415,3 +3415,11 @@ Next: My Requests pager (only the first 50 matching requests load).
 - User screenshots show page 1 (1-10 of 11) and page 2 (11 of 11).
 
 Not separately confirmed: return to page 1 after a tab, search or date change; phone layout.
+
+## 2026-12-27 MRF My Requests pager
+
+- My Requests loads 10 per page with Previous and Next; the pager is hidden when there is only one page. CSS tag now mrf-portal.css?v=20261227c.
+- No endpoint or schema change. API_CONTRACT.md updated with the call site.
+- User screenshots show page 1 (1-10 of 11) and page 2 (11 of 11).
+
+Not separately confirmed: return to page 1 after a tab, search or date change; phone layout.
