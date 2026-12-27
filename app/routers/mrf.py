@@ -434,6 +434,7 @@ async def get_my_request(
                 "question_id": q.id,
                 "question_text": q.question_text,
                 "question_type": q.question_type,
+                "section": q.section,
                 "answer": a.answer,
                 "file_name": a.answer_file_name,
                 "file_size": a.answer_file_size,

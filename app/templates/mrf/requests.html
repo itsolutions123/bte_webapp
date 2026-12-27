@@ -6,7 +6,7 @@
     <title>MRF Portal - My Requests</title>
     <link rel="icon" type="image/png" href="/static/images/logo2.png">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link href="/static/mrf-portal.css?v=20261227a" rel="stylesheet">
+    <link href="/static/mrf-portal.css?v=20261227b" rel="stylesheet">
 </head>
 <body class="mrf-app-body">
     <!-- SHELL (section 8): placeholder content only, except the footer name and avatar, which come from GET /api/v1/mrf/me. No session check. The table is filled from GET /api/v1/mrf/requests (part 78). New request links to /mrf/forms. The logout icon calls POST /api/v1/mrf/logout. The Forms link opens /mrf/forms. -->
@@ -334,37 +334,32 @@
             title.textContent = headline || data.form_name;
             meta.textContent = "";
             var known = window.MRF_STATUS_BADGES[data.status];
-            add(meta, "span", "mrf-d-pill" + (known ? " mrf-badge-" + known[1] : ""), statusText(data.status));
-            add(meta, "span", "mrf-d-date", "Submitted " + new Date(data.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }));
+            var card = add(meta, "div", "mrf-d-status" + (known ? " mrf-badge-" + known[1] : ""));
+            add(card, "div", "mrf-d-status-label", "Status");
+            add(card, "div", "mrf-d-status-value", statusText(data.status));
+            add(card, "div", "mrf-d-date", "Submitted " + new Date(data.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }));
+            addPair(card, "mrf-d-remarks", "HR remarks", data.remarks || "No remarks yet");
             body.textContent = "";
-
-            if (data.remarks) { addPair(body, "mrf-d-remarks", "Remarks", data.remarks); }
-            var facts = add(body, "div", "mrf-d-facts");
-            addPair(facts, "mrf-d-fact", "Classification", data.classification);
-            addPair(facts, "mrf-d-fact", "Assignment", data.assignment);
 
             var answers = data.answers.filter(function (a) {
                 if (headline && a === position) { return false; }
                 return !(/classification/i.test(a.question_text) && a.answer === data.classification);
             });
-            if (!answers.length) { return; }
+            var sections = [["REASON", "Reason for request"], ["COMPENSATION", "Compensation and work arrangement"], ["JOB", "Job description and qualifications"], ["REMARKS", "Additional remarks"], ["OTHER", "Other details"]];
+            var groups = { SUMMARY: [] };
+            sections.forEach(function (pair) { groups[pair[0]] = []; });
+            answers.forEach(function (a) { (groups[a.section] || groups.OTHER).push(a); });
 
-            if (answers.length <= 4) {
-                var rows = addSection("Role details");
-                answers.forEach(function (a) { addPair(rows, "mrf-d-row", a.question_text, answerText(a)); });
-                return;
-            }
-            function isShort(a) { var t = answerText(a); return t.length <= 40 && t.indexOf("\n") === -1; }
-            var shorts = answers.filter(isShort);
-            var longs = answers.filter(function (a) { return !isShort(a); });
-            if (shorts.length) {
-                var grid = add(addSection("Short answers"), "div", "mrf-d-grid");
-                shorts.forEach(function (a) { addPair(grid, "mrf-d-cell", a.question_text, answerText(a)); });
-            }
-            if (longs.length) {
-                var stack = addSection("Longer answers");
-                longs.forEach(function (a) { addPair(stack, "mrf-d-long", a.question_text, answerText(a)); });
-            }
+            var facts = add(body, "div", "mrf-d-facts");
+            groups.SUMMARY.forEach(function (a) { addPair(facts, "mrf-d-fact", a.question_text, answerText(a)); });
+            addPair(facts, "mrf-d-fact", "Assignment", data.assignment);
+            addPair(facts, "mrf-d-fact", "Classification", data.classification);
+
+            sections.forEach(function (pair) {
+                if (!groups[pair[0]].length) { return; }
+                var section = addSection(pair[1]);
+                groups[pair[0]].forEach(function (a) { addPair(section, "mrf-d-long", a.question_text, answerText(a)); });
+            });
         }
 
         var closeTimer = null;

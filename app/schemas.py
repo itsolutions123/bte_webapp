@@ -617,6 +617,7 @@ class MrfRequestDetailAnswer(BaseModel):
     question_id: UUID4
     question_text: str
     question_type: str
+    section: str
     answer: Optional[str] = None
     file_name: Optional[str] = None
     file_size: Optional[int] = None
