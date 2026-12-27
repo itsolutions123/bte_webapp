@@ -6,7 +6,7 @@
     <title>MRF Portal - My Requests</title>
     <link rel="icon" type="image/png" href="/static/images/logo2.png">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link href="/static/mrf-portal.css?v=20261226f" rel="stylesheet">
+    <link href="/static/mrf-portal.css?v=20261227a" rel="stylesheet">
 </head>
 <body class="mrf-app-body">
     <!-- SHELL (section 8): placeholder content only, except the footer name and avatar, which come from GET /api/v1/mrf/me. No session check. The table is filled from GET /api/v1/mrf/requests (part 78). New request links to /mrf/forms. The logout icon calls POST /api/v1/mrf/logout. The Forms link opens /mrf/forms. -->
@@ -48,8 +48,14 @@
         <div class="mrf-tabs" id="mrf-tabs" role="group" aria-label="Filter by status"></div>
         <div class="mrf-toolbar">
             <input class="mrf-search" id="mrf-search" type="search" placeholder="Search requests" aria-label="Search requests">
-            <label class="mrf-date">From <input class="mrf-filter" id="mrf-date-from" type="date"></label>
-            <label class="mrf-date">To <input class="mrf-filter" id="mrf-date-to" type="date"></label>
+            <button class="mrf-cal" id="mrf-cal" type="button" aria-label="Filter by date" aria-expanded="false" aria-controls="mrf-dates">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+            </button>
+            <div class="mrf-dates" id="mrf-dates">
+                <label class="mrf-date">From <input class="mrf-filter" id="mrf-date-from" type="date"></label>
+                <label class="mrf-date">To <input class="mrf-filter" id="mrf-date-to" type="date"></label>
+                <button class="mrf-dates-clear" id="mrf-dates-clear" type="button">Clear dates</button>
+            </div>
         </div>
         <div class="mrf-table-card">
             <table class="mrf-table">
@@ -181,6 +187,25 @@
         });
         dateFrom.addEventListener("change", function () { loadRequests(); });
         dateTo.addEventListener("change", function () { loadRequests(); });
+
+        var calButton = document.getElementById("mrf-cal");
+        var datesPanel = document.getElementById("mrf-dates");
+        function markCal() {
+            var on = datesPanel.classList.contains("open") || dateFrom.value || dateTo.value;
+            calButton.classList.toggle("active", !!on);
+        }
+        calButton.addEventListener("click", function () {
+            calButton.setAttribute("aria-expanded", String(datesPanel.classList.toggle("open")));
+            markCal();
+        });
+        dateFrom.addEventListener("change", markCal);
+        dateTo.addEventListener("change", markCal);
+        document.getElementById("mrf-dates-clear").addEventListener("click", function () {
+            dateFrom.value = "";
+            dateTo.value = "";
+            markCal();
+            loadRequests();
+        });
 
         function filterQuery() {
             var params = new URLSearchParams();

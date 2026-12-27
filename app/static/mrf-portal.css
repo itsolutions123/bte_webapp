@@ -90,6 +90,8 @@ body.mrf-app-body {
 .mrf-search, .mrf-filter { height: 40px; border: 1px solid var(--mrf-border); border-radius: 10px; background: #fff; padding: 0 0.8rem; font-size: 0.88rem; font-family: inherit; color: var(--mrf-text); }
 .mrf-search { flex: 1 1 220px; max-width: 360px; }
 .mrf-filter { color: #5c5c58; }
+.mrf-dates { display: contents; }
+.mrf-cal, .mrf-dates-clear { display: none; }
 .mrf-table-card { background: var(--mrf-card); border: 1px solid var(--mrf-border); border-radius: 14px; overflow-x: auto; }
 .mrf-table { width: 100%; border-collapse: collapse; }
 .mrf-table th { text-align: left; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; color: var(--mrf-muted); padding: 0.8rem 1rem; border-bottom: 1px solid var(--mrf-border); white-space: nowrap; }
@@ -188,6 +190,15 @@ body.mrf-app-body {
     .mrf-toolbar { flex-direction: column; gap: 8px; }
     .mrf-search { flex: none; width: 100%; max-width: none; }
     .mrf-filter { width: 100%; }
+    .mrf-toolbar { flex-direction: row; }
+    .mrf-search { flex: 1; width: auto; min-width: 0; }
+    .mrf-cal { display: flex; flex: none; width: 44px; height: 44px; padding: 0; align-items: center; justify-content: center; border: 1px solid var(--mrf-border); border-radius: 10px; background: #fff; color: var(--mrf-text); }
+    .mrf-cal.active { background: #17140d; border-color: #17140d; color: #f5d77a; }
+    .mrf-dates { display: none; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .mrf-dates.open { display: grid; }
+    .mrf-dates .mrf-date { flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; }
+    .mrf-dates .mrf-date .mrf-filter { flex: none; width: 100%; }
+    .mrf-dates-clear { display: block; grid-column: 1 / -1; justify-self: end; border: 0; background: none; padding: 6px 0; font: inherit; font-size: 14px; color: #6b665a; }
     .mrf-table, .mrf-table tbody { display: block; }
     .mrf-table thead { display: none; }
     .mrf-table tr { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(45%); column-gap: 12px; row-gap: 4px; padding: 16px; border-bottom: 1px solid var(--mrf-border); }
