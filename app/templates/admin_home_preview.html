@@ -13,9 +13,7 @@
         .ho-main h1 { margin: 0; font-size: 30px; font-weight: 800; }
         .ho-main h1::after { content: ""; display: block; width: 36px; height: 3px; background: #c9a227; margin-top: 6px; }
         .ho-main h2 { margin: 0; font-size: 17px; font-weight: 800; }
-        .ho-btn.ho-date { opacity: 1; }
         .ho-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .ho-btn { font-weight: 700; background: #fff; border: 1px solid #d9d5c8; border-radius: 10px; min-height: 44px; padding: 0 16px; color: #171717; opacity: .6; }
         .ho-tag { font-size: 12px; background: #f8efd0; color: #6b5300; border-radius: 20px; padding: 3px 10px; vertical-align: middle; }
         .ho-muted { color: #5c584f; }
         .ho-grid { display: grid; gap: 16px; }
@@ -41,11 +39,27 @@
         .ho-bars span { flex: 1; height: 20%; border-radius: 6px 6px 0 0; background: #efebdd; }
         .ho-ring { width: 58px; height: 58px; flex: none; border-radius: 50%; border: 8px solid #efebdd; display: flex; align-items: center; justify-content: center; font-weight: 800; }
         .ho-ring.lg { width: 84px; height: 84px; }
-        .ho-step { margin: 0 auto; width: 100%; border-radius: 10px; padding: 9px 16px; display: flex; justify-content: space-between; font-weight: 800; background: #171717; color: #fff; }
-        .ho-step.mid { width: 76%; background: #4a3b12; }
-        .ho-step.end { width: 52%; background: #d4af37; color: #171717; }
         .ho-units { display: flex; justify-content: space-around; text-align: center; }
         .ho-units .ho-ring { margin: 0 auto 8px; }
+        .ho-job-row { display: grid; grid-template-columns: 2fr 80px 120px 1.5fr 16px; gap: 12px; align-items: center; padding: 11px 8px; border-top: 1px solid #eeeadd; }
+        .ho-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+        .ho-stat { background: #f6f5ef; border-top: 4px solid #171717; border-radius: 10px; padding: 12px 14px; }
+        .ho-stat b { display: block; font-size: 26px; }
+        .ho-stat.candidate { border-color: #4a3b12; }
+        .ho-stat.pooled { border-color: #8a7a4a; }
+        .ho-stat.hired { border-color: #d4af37; }
+        .ho-stat.failed { border-color: #a33a2a; }
+        .ho-unitbox { border-top: 1px solid #eeeadd; padding-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+        .ho-cal { position: relative; }
+        .ho-cal button { border: 1px solid #d9d5c8; background: #fff; border-radius: 8px; min-width: 32px; min-height: 32px; color: #171717; font-weight: 700; }
+        .ho-cal .ho-cal-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; min-height: 36px; }
+        .ho-cal-panel { position: absolute; right: 0; top: 42px; z-index: 20; width: 270px; background: #fff; border: 1px solid #d9d5c8; border-radius: 14px; padding: 12px; box-shadow: 0 10px 28px rgba(60, 48, 10, .16); display: flex; flex-direction: column; gap: 10px; }
+        .ho-cal-panel[hidden] { display: none; }
+        .ho-cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 12px; }
+        .ho-cal .ho-cal-days button { border: 0; min-width: 0; font-weight: 400; }
+        .ho-cal .ho-cal-days button.in { background: #f8efd0; }
+        .ho-cal .ho-cal-days button.end { background: #e8c65a; font-weight: 800; }
+        @media (max-width: 575px) { .ho-stats { grid-template-columns: 1fr 1fr; } .ho-job-row { grid-template-columns: 1fr auto; } .ho-job-row > :last-child { display: none; } }
         @media (max-width: 1199px) { .ho-jobs { grid-template-columns: 1fr 1fr; } }
         @media (max-width: 991px) {
             .ho-top, .ho-half { grid-template-columns: 1fr; }
@@ -61,15 +75,7 @@
         <div class="row g-0">
             {% include '_sidebar.html' %}
             <main class="col-md-10 px-4 pb-5 ho-main">
-                <div class="ho-row">
-                    <h1>Hiring overview <span class="ho-tag">Preview</span></h1>
-                    <div class="ho-row">
-                        <label class="ho-muted">From <input type="date" class="ho-btn ho-date" id="ho-from" autocomplete="off"></label>
-                        <label class="ho-muted">To <input type="date" class="ho-btn ho-date" id="ho-to" autocomplete="off"></label>
-                        <button type="button" class="ho-btn ho-date" id="ho-clear">Clear</button>
-                        <span class="ho-muted" id="ho-date-msg" role="status"></span>
-                    </div>
-                </div>
+                <h1>Hiring overview <span class="ho-tag">Preview</span></h1>
 
                 <div class="ho-grid ho-top">
                     <section class="ho-banner">
@@ -100,27 +106,85 @@
                     </section>
                 </div>
 
-                <div class="ho-row"><h2>Open positions</h2><span class="ho-muted">View all</span></div>
-                <div class="ho-grid ho-jobs" id="ho-positions"><div class="ho-muted">Loading…</div></div>
+                <section class="ho-card">
+                    <div class="ho-row"><h2>Open positions</h2><span class="ho-muted">View all</span></div>
+                    <div id="ho-positions"><div class="ho-muted">Loading…</div></div>
+                </section>
 
-                <div class="ho-grid ho-half">
-                    <section class="ho-card">
-                        <div class="ho-row"><h2>Pipeline</h2><span class="ho-muted" id="ho-pipe-range">All time</span></div>
-                        <div class="ho-step"><span>Applied</span><span id="ho-pipe-applied">—</span></div>
-                        <div class="ho-step mid"><span>Candidate</span><span id="ho-pipe-candidate">—</span></div>
-                        <div class="ho-step end"><span>Hired</span><span id="ho-pipe-hired">—</span></div>
-                        <div class="ho-muted text-center">Pooled <b id="ho-pipe-pooled">—</b> &nbsp; Failed <b id="ho-pipe-failed">—</b></div>
-                    </section>
-                    <section class="ho-card">
-                        <div class="ho-row"><h2>Positions filled by unit</h2><span class="ho-muted" id="ho-units-range">All time</span></div>
+                <section class="ho-card">
+                    <div class="ho-row">
+                        <h2>Hiring activity</h2>
+                        <div class="ho-cal" id="ho-cal">
+                            <button type="button" class="ho-cal-toggle" id="ho-cal-toggle" aria-expanded="false">
+                                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                <span id="ho-pipe-range">All time</span> ▾
+                            </button>
+                            <div class="ho-cal-panel" id="ho-cal-panel" hidden>
+                                <div class="ho-row"><button type="button" id="ho-cal-prev" aria-label="Previous month">‹</button><b id="ho-cal-month"></b><button type="button" id="ho-cal-next" aria-label="Next month">›</button></div>
+                                <div class="ho-cal-days" id="ho-cal-days"></div>
+                                <div class="ho-row"><span class="ho-muted">Pick start, then end</span><button type="button" id="ho-clear">Clear</button></div>
+                            </div>
+                            <input type="hidden" id="ho-from"><input type="hidden" id="ho-to">
+                        </div>
+                    </div>
+                    <span class="ho-muted" id="ho-date-msg" role="status"></span>
+                    <span id="ho-units-range" hidden></span>
+                    <div class="ho-stats">
+                        <div class="ho-stat applied"><b id="ho-pipe-applied">—</b><span class="ho-muted">Applicants</span></div>
+                        <div class="ho-stat candidate"><b id="ho-pipe-candidate">—</b><span class="ho-muted">Candidates</span></div>
+                        <div class="ho-stat pooled"><b id="ho-pipe-pooled">—</b><span class="ho-muted">Pooled</span></div>
+                        <div class="ho-stat hired"><b id="ho-pipe-hired">—</b><span class="ho-muted">Hired</span></div>
+                        <div class="ho-stat failed"><b id="ho-pipe-failed">—</b><span class="ho-muted">Failed</span></div>
+                    </div>
+                    <div class="ho-unitbox">
+                        <b>Positions filled by unit</b>
                         <div class="ho-units" id="ho-units"></div>
                         <div class="ho-muted" id="ho-unassigned" hidden></div>
-                    </section>
-                </div>
+                    </div>
+                </section>
             </main>
         </div>
     </div>
 
+    <style>
+        .ho-job-card { cursor: pointer; }
+        .ho-job-card:hover, .ho-job-card:focus-visible { outline: 2px solid #c9a227; }
+        .ho-kv { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid #eeeadd; }
+        #ho-modal .modal-content { border: 0; border-radius: 20px; overflow: hidden; }
+        #ho-modal .modal-header { display: flex; flex-direction: column; align-items: stretch; gap: 16px; padding: 22px 28px; border: 0; background: linear-gradient(110deg, #161616 55%, #4a3a12); color: #fff; }
+        .ho-facts { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 12px; }
+        .ho-fact { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 14px; padding: 12px 16px; }
+        .ho-fact b { display: block; color: #e8c65a; font-size: 22px; overflow-wrap: anywhere; }
+        .ho-fact span { font-weight: 700; }
+        #ho-modal .modal-footer { background: #f6f5ef; border-top: 1px solid #eeeadd; gap: 10px; padding: 16px 28px; }
+        .ho-m-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; margin: 0; border-radius: 10px; border: 1px solid #d9d5c8; background: #fff; color: #161616; font-weight: 700; text-decoration: none; }
+        .ho-m-btn:hover { color: #161616; border-color: #c9a227; }
+        .ho-m-btn-gold { background: #e8c65a; border-color: #e8c65a; }
+        @media (max-width: 575px) { .ho-facts { grid-template-columns: 1fr 1fr; } .ho-fact:last-child { grid-column: 1 / -1; } }
+    </style>
+    <div class="modal fade" id="ho-modal" tabindex="-1" aria-labelledby="ho-m-title" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="d-flex justify-content-between align-items-start gap-3">
+                        <h2 class="modal-title h4" id="ho-m-title"></h2>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="ho-facts" id="ho-m-facts"></div>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-4">
+                        <div class="col-md-6"><h3 class="h6 fw-bold">Job details</h3><div id="ho-m-job"></div></div>
+                        <div class="col-md-6"><h3 class="h6 fw-bold">Manpower request (MRF)</h3><div id="ho-m-mrf"></div></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <a class="ho-m-btn" id="ho-m-brand" href="#">Go to brand page</a>
+                    <a class="ho-m-btn ho-m-btn-gold d-none" id="ho-m-mrflink" href="#">Open MRF →</a>
+                </div>
+            </div>
+        </div>
+    </div>
     {% include '_form_builder.html' %}
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/static/admin-sidebar.js"></script>
@@ -261,6 +325,70 @@
         function hoRatio(filled, needed) {
             return needed ? filled + '/' + needed : '—';
         }
+        let hoOpenSeq = 0;
+        function hoRow(label, value) {
+            const row = hoEl('div', 'ho-kv');
+            row.append(hoEl('span', 'ho-muted', label), hoEl('span', '', value || '—'));
+            return row;
+        }
+        async function hoGet(url) {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(res.status);
+            return res.json();
+        }
+        async function openPosition(p) {
+            const seq = ++hoOpenSeq;
+            const byId = id => document.getElementById(id);
+            const brandUrl = '/admin/brands/' + encodeURIComponent(p.brand_id);
+            byId('ho-m-title').textContent = p.title;
+            const tile = (value, label) => {
+                const box = hoEl('div', 'ho-fact');
+                box.append(hoEl('b', '', value), hoEl('span', '', label));
+                return box;
+            };
+            byId('ho-m-facts').replaceChildren(
+                tile(hoRatio(p.filled, p.needed), 'Filled / needed'),
+                tile(p.days_open === null ? '—' : String(p.days_open), 'Days open'),
+                tile(p.recruiter_name || 'Unassigned', 'Recruiter'));
+            byId('ho-m-brand').href = brandUrl;
+            const mrfLink = byId('ho-m-mrflink');
+            mrfLink.classList.add('d-none');
+            const jobBox = byId('ho-m-job');
+            const mrfBox = byId('ho-m-mrf');
+            jobBox.replaceChildren(hoEl('div', 'ho-muted', 'Loading…'));
+            mrfBox.replaceChildren(hoEl('div', 'ho-muted', 'Loading…'));
+            bootstrap.Modal.getOrCreateInstance(byId('ho-modal')).show();
+
+            let job;
+            try {
+                job = await hoGet('/api/v1/admin/brands/' + encodeURIComponent(p.brand_id) + '/jobs/' + encodeURIComponent(p.job_id));
+            } catch (e) {
+                if (seq !== hoOpenSeq) return;
+                jobBox.replaceChildren(hoEl('div', 'ho-muted', 'Could not load the job.'));
+                mrfBox.replaceChildren();
+                return;
+            }
+            if (seq !== hoOpenSeq) return;
+            jobBox.replaceChildren(
+                hoRow('Job type', job.job_type), hoRow('Classification', job.employee_classification),
+                hoRow('Location', job.location), hoRow('Pay', job.pay_information));
+
+            mrfLink.href = '/admin/mrf/submissions?request=' + encodeURIComponent(job.mrf_request_id);
+            mrfLink.classList.remove('d-none');
+
+            try {
+                const mrf = await hoGet('/api/v1/admin/mrf/requests/' + encodeURIComponent(job.mrf_request_id));
+                if (seq !== hoOpenSeq) return;
+                mrfBox.replaceChildren(
+                    hoRow('Status', mrf.status), hoRow('Requested by', mrf.submitted_by),
+                    hoRow('Submitted', new Date(mrf.created_at).toLocaleDateString()),
+                    hoRow('Department', mrf.department),
+                    hoRow('Assignment', mrf.assignment), hoRow('HR remarks', mrf.remarks));
+            } catch (e) {
+                if (seq !== hoOpenSeq) return;
+                mrfBox.replaceChildren(hoEl('div', 'ho-muted', 'Could not load the MRF.'));
+            }
+        }
         async function loadPositions() {
             try {
                 const range = hoRangeQuery();
@@ -270,22 +398,21 @@
 
                 if (range !== hoRangeQuery()) return;
                 const cards = data.positions.map(p => {
-                    const card = hoEl('div', 'ho-card');
-                    const top = hoEl('div', 'ho-row flex-nowrap');
+                    const card = hoEl('div', 'ho-job-row');
+                    card.classList.add('ho-job-card');
+                    card.tabIndex = 0;
+                    card.setAttribute('role', 'button');
+                    card.addEventListener('click', () => openPosition(p));
+                    card.addEventListener('keydown', e => {
+                        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPosition(p); }
+                    });
                     const name = hoEl('div');
-                    const link = hoEl('a', 'ho-link', p.title);
-                    link.href = '/admin/brands/' + encodeURIComponent(p.brand_id);
-                    const bold = hoEl('b');
-                    bold.append(link);
-                    name.append(bold, hoEl('div', 'ho-muted', p.brand_name));
-                    const ring = hoEl('div', 'ho-ring', hoRatio(p.filled, p.needed));
-                    ring.title = 'Filled / needed';
-                    top.append(name, ring);
-                    const foot = hoEl('div', 'ho-row');
-                    foot.append(
-                        hoEl('span', 'ho-tag', p.days_open === null ? '—' : p.days_open + (p.days_open === 1 ? ' day open' : ' days open')),
-                        hoEl('span', 'ho-muted', p.recruiter_name || 'Unassigned'));
-                    card.append(top, foot);
+                    name.append(hoEl('b', '', p.title), hoEl('div', 'ho-muted', p.brand_name));
+                    const ratio = hoEl('b', '', hoRatio(p.filled, p.needed));
+                    ratio.title = 'Filled / needed';
+                    const days = hoEl('div');
+                    days.append(hoEl('span', 'ho-tag', p.days_open === null ? '—' : p.days_open + (p.days_open === 1 ? ' day open' : ' days open')));
+                    card.append(name, ratio, days, hoEl('span', 'ho-muted', p.recruiter_name || 'Unassigned'), hoEl('span', 'ho-muted', '›'));
                     return card;
                 });
                 document.getElementById('ho-positions').replaceChildren(
@@ -331,6 +458,54 @@
         }
         loadDaysToHire();
         setInterval(() => { if (!document.hidden) loadDaysToHire(); }, 60000);
+    </script>
+    <script>
+        (function () {
+            const byId = id => document.getElementById(id);
+            const wrap = byId('ho-cal'), panel = byId('ho-cal-panel'), toggle = byId('ho-cal-toggle');
+            const from = byId('ho-from'), to = byId('ho-to');
+            let view = new Date();
+            view.setDate(1);
+            const iso = (y, m, day) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+            function draw() {
+                const y = view.getFullYear(), m = view.getMonth();
+                byId('ho-cal-month').textContent = view.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+                const cells = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(x => hoEl('span', 'ho-muted', x));
+                for (let i = 0; i < new Date(y, m, 1).getDay(); i++) cells.push(hoEl('span'));
+                for (let day = 1; day <= new Date(y, m + 1, 0).getDate(); day++) {
+                    const value = iso(y, m, day);
+                    const button = hoEl('button', '', String(day));
+                    button.type = 'button';
+                    if (value === from.value || value === to.value) button.className = 'end';
+                    else if (from.value && to.value && value > from.value && value < to.value) button.className = 'in';
+                    button.addEventListener('click', () => pick(value));
+                    cells.push(button);
+                }
+                byId('ho-cal-days').replaceChildren(...cells);
+            }
+            function pick(value) {
+                let changed = from;
+                if (!from.value || to.value) { from.value = value; to.value = ''; }
+                else if (value < from.value) { to.value = from.value; from.value = value; }
+                else { to.value = value; changed = to; }
+                changed.dispatchEvent(new Event('input', { bubbles: true }));
+                changed.dispatchEvent(new Event('change', { bubbles: true }));
+                draw();
+                if (to.value) show(false);
+            }
+            function show(open) {
+                panel.hidden = !open;
+                toggle.setAttribute('aria-expanded', String(open));
+                if (open) draw();
+            }
+            function move(step) { view.setMonth(view.getMonth() + step); draw(); }
+            toggle.addEventListener('click', () => show(panel.hidden));
+            byId('ho-cal-prev').addEventListener('click', () => move(-1));
+            byId('ho-cal-next').addEventListener('click', () => move(1));
+            byId('ho-clear').addEventListener('click', draw);
+            document.addEventListener('click', e => { if (!e.composedPath().includes(wrap)) show(false); });
+            document.addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
+        })();
     </script>
 </body>
 </html>

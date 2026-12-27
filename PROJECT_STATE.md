@@ -3421,3 +3421,17 @@ Not separately confirmed: return to page 1 after a tab, search or date change; p
 - Download PDF now suggests "MRF - requestor full name - job title" (form name if there is no job title). The tab title is restored after printing.
 - app/templates/admin_mrf.html only. No endpoint or schema change.
 - User confirmed it works.
+
+## 2026-12-27 Hiring overview position modal and layout
+
+- Page: /admin/home?preview=1 (app/templates/admin_home_preview.html only). No endpoint or schema change. API_CONTRACT.md updated.
+- Open positions cards are now rows. Clicking one opens a modal with job and MRF details, stat tiles, Go to brand page and Open MRF. Fixes the invisible job title.
+- Order: Needs you today and Days to hire, Open positions, then Hiring activity (pipeline and positions filled by unit).
+- Pipeline pyramid replaced by five boxes: Applicants, Candidates, Pooled, Hired, Failed.
+- From and To fields replaced by a calendar button on Hiring activity.
+- Modal classes are ho-m-btn; ho-btn was already taken by the old date controls.
+- User confirmed it works.
+
+Not separately confirmed: modal load failures and keyboard opening, calendar month arrows and start-date-only range, phone and tablet layout, Manager and Recruiter accounts.
+
+Next: decide whether the preview replaces the live /admin/home; View all does nothing yet.
