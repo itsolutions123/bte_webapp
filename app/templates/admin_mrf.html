@@ -712,12 +712,16 @@
                 root.appendChild(copy);
                 document.body.appendChild(root);
                 document.body.classList.add(MRF_REQ_PRINTING_CLASS);
+                var pageTitle = document.title;
                 function cleanup() {
+                    document.title = pageTitle;
                     window.removeEventListener('afterprint', cleanup);
                     document.body.classList.remove(MRF_REQ_PRINTING_CLASS);
                     root.remove();
                 }
                 window.addEventListener('afterprint', cleanup);
+                // the browser suggests the page title as the PDF file name
+                document.title = reviewPrint.dataset.fileName || pageTitle;
                 window.print();
             }
 
@@ -855,6 +859,9 @@
                 approval.appendChild(sign);
                 reviewSign.replaceChildren(approval);
                 reviewAttachFill(d);
+                var titleAnswer = d.answers.filter(function (a) { return a.question_text === 'Job Position Title'; })[0];
+                var jobTitle = d.position_title || (titleAnswer && titleAnswer.answer) || d.form_name;
+                reviewPrint.dataset.fileName = ['MRF', d.submitted_by, jobTitle].join(' - ').replace(/[\\/:*?"<>|\s]+/g, ' ').trim();
                 reviewPrint.disabled = false;
             }
 

@@ -3415,3 +3415,9 @@ Next: My Requests pager (only the first 50 matching requests load).
 - User screenshots show page 1 (1-10 of 11) and page 2 (11 of 11).
 
 Not separately confirmed: return to page 1 after a tab, search or date change; phone layout.
+
+## 2026-12-27 HR MRF export file name
+
+- Download PDF now suggests "MRF - requestor full name - job title" (form name if there is no job title). The tab title is restored after printing.
+- app/templates/admin_mrf.html only. No endpoint or schema change.
+- User confirmed it works.
