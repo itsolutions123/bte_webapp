@@ -336,3 +336,8 @@ The same migration adds an index on `candidates(stage_changed_at)`.
 
 ## jobs: MRF link (migration 043, APPLIED 2026-12-26)
 - jobs.mrf_request_id UUID NULL, FK mrf_requests.id ON DELETE SET NULL, indexed (idx_jobs_mrf_request_id).
+
+### mrf_form_questions.section (migration 046, APPLIED 2026-12-27)
+
+- section String NOT NULL default 'OTHER', CHECK in: SUMMARY, REASON, COMPENSATION, JOB, REMARKS, OTHER.
+- Says where the answer appears on the exported MRF form. It is read live, so it also applies to requests already submitted.

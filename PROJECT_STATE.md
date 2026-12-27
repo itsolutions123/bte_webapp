@@ -3383,3 +3383,15 @@ Next: check the items under Not tested, phone layout first.
 Still not tested: 422 for unknown status and over-long search; Logout failure message on Forms; tablet layout; Closed and Partially closed badges with real rows.
 
 Next: My Requests has no pager and loads only the first 50 matching requests.
+
+## 2026-12-27 MRF export redesign and question sections
+
+- Migration 046 applied: mrf_form_questions.section (SUMMARY, REASON, COMPENSATION, JOB, REMARKS, OTHER), existing questions pre-filled by wording.
+- Admin question POST, PATCH, form GET and duplicate carry section; admin request detail answers include it.
+- Form editor: Export section dropdown in the question popup, section shown on each card. User checked that a change saves.
+- Review window and Download PDF rebuilt: header box, formal section bands, label and value rows, Approval (HR use) box. File uploads stay as attachments.
+- User replied "awesome" after the build.
+
+Not tested: long forms (Store Operations) across two pages; a request that already has a decision; section on Add question and Duplicate; 422 for an invalid section.
+
+Next: My Requests pager (only the first 50 matching requests load).

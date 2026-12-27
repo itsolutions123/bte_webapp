@@ -16,6 +16,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.mrf_lists import MRF_QUESTION_SECTIONS, MRF_QUESTION_SECTION_ERROR
 from app.database import get_db
 from app.models import MrfForm, MrfFormQuestion, MrfRequest, MrfRequestAnswer, MrfSession, MrfUser, User
 from app.mrf_lists import (
@@ -383,6 +384,7 @@ async def get_mrf_request(
                 MrfRequestAnswer.answer,
                 MrfRequestAnswer.answer_file_name,
                 MrfRequestAnswer.answer_file_size,
+                MrfFormQuestion.section,
             )
             .select_from(MrfRequestAnswer)
             .join(MrfFormQuestion, MrfFormQuestion.id == MrfRequestAnswer.question_id)
@@ -419,8 +421,9 @@ async def get_mrf_request(
                 answer=ans,
                 file_name=fname,
                 file_size=fsize,
+                section=section,
             )
-            for qid, qtext, qtype, ans, fname, fsize in answers
+            for qid, qtext, qtype, ans, fname, fsize, section in answers
         ],
     )
 
@@ -950,6 +953,7 @@ async def duplicate_mrf_form(
                 is_classification=q.is_classification,
                 is_position=q.is_position,
                 allow_multiple=q.allow_multiple,
+                section=q.section,
                 display_order=q.display_order,
             ))
         await db.commit()
@@ -1088,6 +1092,7 @@ async def get_mrf_form(
                 is_classification=q.is_classification,
                 is_position=q.is_position,
                 allow_multiple=q.allow_multiple,
+                section=q.section,
                 display_order=q.display_order,
                 description=q.description,
             )
@@ -1169,6 +1174,9 @@ async def create_mrf_question(
     if payload.allow_multiple and (qtype != MRF_QUESTION_TYPE_MULTIPLE_CHOICE or payload.is_classification):
         raise HTTPException(status_code=422, detail="Multiple answers are only allowed on a Multiple Choice question.")
 
+    if payload.section is not None and payload.section not in MRF_QUESTION_SECTIONS:
+        raise HTTPException(status_code=422, detail=MRF_QUESTION_SECTION_ERROR)
+
     # (z7): a Classification question is always required, whatever was sent. Otherwise the type's default (true, true, false).
     if payload.is_classification:
         is_required = True
@@ -1197,6 +1205,7 @@ async def create_mrf_question(
         display_order=next_order,
         description=description,
         allow_multiple=payload.allow_multiple,
+        section=payload.section or "OTHER",
     )
     db.add(question)
     try:
@@ -1217,6 +1226,7 @@ async def create_mrf_question(
         is_classification=question.is_classification,
         is_position=question.is_position,
         allow_multiple=question.allow_multiple,
+        section=question.section,
         display_order=question.display_order,
         description=question.description,
     )
@@ -1251,7 +1261,7 @@ async def update_mrf_question(
     if question.is_classification:
         raise HTTPException(status_code=409, detail=MRF_CLASSIFICATION_QUESTION_LOCKED)
 
-    if payload.question_text is None and payload.options is None and payload.is_required is None and payload.description is None and payload.allow_multiple is None:
+    if payload.question_text is None and payload.options is None and payload.is_required is None and payload.description is None and payload.allow_multiple is None and payload.section is None:
         raise HTTPException(status_code=422, detail=MRF_QUESTION_UPDATE_EMPTY)
 
     new_text = None
@@ -1264,6 +1274,9 @@ async def update_mrf_question(
 
     if payload.allow_multiple and question.question_type != MRF_QUESTION_TYPE_MULTIPLE_CHOICE:
         raise HTTPException(status_code=422, detail="Multiple answers are only allowed on a Multiple Choice question.")
+
+    if payload.section is not None and payload.section not in MRF_QUESTION_SECTIONS:
+        raise HTTPException(status_code=422, detail=MRF_QUESTION_SECTION_ERROR)
 
     set_description = False
     new_description = None
@@ -1318,6 +1331,8 @@ async def update_mrf_question(
         question.is_required = payload.is_required
     if payload.allow_multiple is not None:
         question.allow_multiple = payload.allow_multiple
+    if payload.section is not None:
+        question.section = payload.section
     if set_description:
         question.description = new_description
     await db.commit()
@@ -1332,6 +1347,7 @@ async def update_mrf_question(
         is_classification=question.is_classification,
         is_position=question.is_position,
         allow_multiple=question.allow_multiple,
+        section=question.section,
         display_order=question.display_order,
         description=question.description,
     )
@@ -1470,6 +1486,7 @@ async def reorder_mrf_question(
                 is_classification=q.is_classification,
                 is_position=q.is_position,
                 allow_multiple=q.allow_multiple,
+                section=q.section,
                 display_order=q.display_order,
                 description=q.description,
             )

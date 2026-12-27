@@ -75,6 +75,26 @@
         .mrf-paper-sig-label { padding-top: 0.35rem; border-top: 1px solid var(--accent-black); font-size: 0.7rem; color: var(--text-muted); }
         #mrfReviewModal .modal-header.mrf-review-head { padding: 0.75rem 1rem 0.25rem; border-bottom: 0; background: #E7E3D8; }
         #mrfReviewModal .mrf-paper #mrf-decide-remarks { border: 1px dashed #7A5B00; border-radius: 0.25rem; background: #FFFCF2; }
+        .mrf-x-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 12px; }
+        .mrf-x-company { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #7A5B00; }
+        .mrf-x-head h2 { margin: 2px 0 0; font-size: 22px; font-weight: 800; }
+        .mrf-x-by { font-size: 12px; color: #5c5a52; }
+        .mrf-x-top { border: 1px solid #d9d5c8; border-top: 4px solid #c9a227; background: #faf8f1; padding: 10px 16px; margin-bottom: 14px; }
+        .mrf-x-title { font-size: 28px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+        .mrf-x-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #d9d5c8; }
+        .mrf-x-label { font-size: 10px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; color: #6b675c; }
+        .mrf-x-fact { font-size: 14px; font-weight: 700; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .mrf-x-sec { margin-bottom: 12px; }
+        .mrf-x-hd { margin: 0; background: #17140d; color: #f5d77a; padding: 4px 12px; font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; }
+        .mrf-x-row { display: grid; grid-template-columns: 210px minmax(0, 1fr); border: 1px solid #d9d5c8; border-top: 0; break-inside: avoid; }
+        .mrf-x-row > .mrf-x-key { background: #f7f5ee; padding: 4px 12px; font-size: 12px; font-weight: 600; color: #55524a; overflow-wrap: anywhere; }
+        .mrf-x-row > .mrf-x-val { padding: 4px 14px; font-size: 13px; font-weight: 700; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .mrf-x-full { border: 1px solid #d9d5c8; border-top: 0; padding: 4px 12px; font-size: 13px; font-weight: 700; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .mrf-x-approval { border: 1.5px solid #17140d; padding: 10px 16px; margin-top: 14px; break-inside: avoid; }
+        .mrf-x-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 6px 0; }
+        .mrf-x-remarks { min-height: 26px; border-bottom: 1px solid #a9a598; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .mrf-x-printonly { display: none; }
+        @media print { .mrf-x-printonly { display: block; } #mrf-print-root .mrf-x-hd { break-after: avoid; } }
         #mrf-print-root { display: none; }
         @page { margin: 12mm; }
         @media print {
@@ -746,18 +766,6 @@
                 reviewAttach.hidden = false;
             }
 
-            function reviewPackCells(cells) {
-                var used = 0;
-                var last = null;
-                cells.forEach(function (c) {
-                    if (used + c.span > MRF_REQ_REVIEW_COLS) { last.span += MRF_REQ_REVIEW_COLS - used; used = 0; }
-                    used += c.span;
-                    last = c;
-                });
-                if (last && used < MRF_REQ_REVIEW_COLS) { last.span += MRF_REQ_REVIEW_COLS - used; }
-                cells.forEach(function (c) { c.el.style.gridColumn = 'span ' + c.span; });
-            }
-
             function reviewRender(d) {
                 reviewTitle.textContent = d.submitted_by;
                 var L = MRF_REQ_REVIEW_LABELS;
@@ -767,73 +775,76 @@
                 var stamp = reviewEl('div', 'mrf-paper-stamp', d.status);
                 stamp.setAttribute('data-status', d.status);
 
-                var title = reviewEl('div', 'mrf-paper-title');
-                var titleText = reviewEl('div');
-                titleText.appendChild(reviewEl('h2', '', MRF_REQ_REVIEW_FORM_TITLE));
-                titleText.appendChild(reviewEl('p', '', MRF_REQ_REVIEW_SUBMITTED_BY + ' ' + d.submitted_by + ' ' + MRF_REQ_REVIEW_ON_WORD + ' ' + reviewDate(d.created_at)));
-                title.appendChild(titleText);
-                title.appendChild(stamp);
-
-                function cell(label, spanCols, valueNode) {
-                    var el = reviewEl('div', 'mrf-paper-cell');
-                    el.appendChild(reviewEl('div', 'mrf-review-label', label));
-                    el.appendChild(valueNode);
-                    return { el: el, span: spanCols };
-                }
-                function textCell(label, spanCols, value) {
-                    return cell(label, spanCols, reviewEl('div', 'mrf-review-value', value));
-                }
-                function section(heading, cells) {
-                    var sec = reviewEl('div', 'mrf-paper-sec');
-                    sec.appendChild(reviewEl('div', 'mrf-paper-hd', heading));
-                    var tbl = reviewEl('div', 'mrf-paper-tbl');
-                    reviewPackCells(cells);
-                    cells.forEach(function (c) { tbl.appendChild(c.el); });
-                    sec.appendChild(tbl);
-                    return sec;
+                function block(className, label, value, valueClass) {
+                    var el = reviewEl('div', className || '');
+                    el.appendChild(reviewEl('div', 'mrf-x-label', label));
+                    el.appendChild(reviewEl('div', valueClass || 'mrf-x-fact', value));
+                    return el;
                 }
 
-                var nodes = [title, section(MRF_REQ_REVIEW_SEC_INFO, [
-                    textCell(L.form, MRF_REQ_REVIEW_SPAN_SHORT, d.form_name),
-                    textCell(L.classification, MRF_REQ_REVIEW_SPAN_SHORT, d.classification),
-                    textCell(L.department, MRF_REQ_REVIEW_SPAN_SHORT, d.department || ''),
-                    textCell(L.assignment, MRF_REQ_REVIEW_SPAN_MEDIUM, d.assignment),
-                    textCell(L.submitted, MRF_REQ_REVIEW_SPAN_MEDIUM, reviewDate(d.created_at)),
-                    ...(d.headcount ? [textCell(L.headcount, MRF_REQ_REVIEW_SPAN_SHORT, String(d.headcount))] : [])
-                ])];
+                var summary = [];
+                var groups = { REASON: [], COMPENSATION: [], JOB: [], REMARKS: [], OTHER: [] };
+                d.answers.forEach(function (a) {
+                    if (a.question_type === MRF_REQ_FILE_TYPE) { return; }
+                    var name = a.question_text.trim();
+                    // the two locked questions are already shown in the header box
+                    if (name === 'Job Position Title' && a.answer === d.position_title) { return; }
+                    if (name === 'Employee Classification' && a.answer === d.classification) { return; }
+                    if (a.section === 'SUMMARY') { summary.push(a); return; }
+                    (groups[a.section] || groups.OTHER).push(a);
+                });
 
-                if (!d.answers.length) {
-                    var empty = reviewEl('div', 'mrf-paper-sec');
-                    empty.appendChild(reviewEl('div', 'mrf-paper-hd', MRF_REQ_REVIEW_SEC_DETAILS));
-                    empty.appendChild(reviewEl('div', 'mrf-review-empty', MRF_REQ_REVIEW_NO_ANSWERS_TEXT));
-                    nodes.push(empty);
-                } else {
-                    nodes.push(section(MRF_REQ_REVIEW_SEC_DETAILS, d.answers.filter(function (a) { return a.question_type !== MRF_REQ_FILE_TYPE; }).map(function (a) {
-                        var answerText = String(a.answer);
-                        var size = Math.max(a.question_text.length, answerText.length);
-                        var spanCols = MRF_REQ_REVIEW_COLS;
-                        if (answerText.indexOf('\n') === -1) {
-                            if (size <= MRF_REQ_REVIEW_SHORT_MAX) { spanCols = MRF_REQ_REVIEW_SPAN_SHORT; }
-                            else if (size <= MRF_REQ_REVIEW_MEDIUM_MAX) { spanCols = MRF_REQ_REVIEW_SPAN_MEDIUM; }
-                        }
-                        return textCell(a.question_text, spanCols, a.answer);
-                    })));
-                }
+                var head = reviewEl('div', 'mrf-x-head');
+                var headText = reviewEl('div');
+                headText.appendChild(reviewEl('div', 'mrf-x-company', 'Bigtime Empire Corporation'));
+                headText.appendChild(reviewEl('h2', '', MRF_REQ_REVIEW_FORM_TITLE));
+                headText.appendChild(reviewEl('div', 'mrf-x-by', MRF_REQ_REVIEW_SIGN_REQUESTED + ' ' + d.submitted_by + (d.department ? ' (' + d.department + ')' : '') + ' ' + MRF_REQ_REVIEW_ON_WORD + ' ' + reviewDate(d.created_at)));
+                head.appendChild(headText);
+                head.appendChild(stamp);
 
-                if (d.decided_at) {
-                    var decCells = [
-                        textCell(L.decided, MRF_REQ_REVIEW_SPAN_SHORT, reviewDate(d.decided_at)),
-                        textCell(L.decidedBy, MRF_REQ_REVIEW_COLS - MRF_REQ_REVIEW_SPAN_SHORT, byRole ? byName + ' (' + byRole + ')' : byName)
-                    ];
-                    if (d.remarks) { decCells.push(textCell(L.remarks, MRF_REQ_REVIEW_COLS, d.remarks)); }
-                    nodes.push(section(MRF_REQ_REVIEW_SEC_DECISION, decCells));
-                }
+                var top = reviewEl('div', 'mrf-x-top');
+                top.appendChild(reviewEl('div', 'mrf-x-label', 'Position title'));
+                top.appendChild(reviewEl('div', 'mrf-x-title', d.position_title || d.form_name));
+                var facts = reviewEl('div', 'mrf-x-facts');
+                summary.forEach(function (a) { facts.appendChild(block('', a.question_text, a.answer)); });
+                facts.appendChild(block('', 'Assignment', d.assignment));
+                facts.appendChild(block('', 'Classification', d.classification));
+                if (d.headcount) { facts.appendChild(block('', 'People needed', String(d.headcount))); }
+                top.appendChild(facts);
+
+                var nodes = [head, top];
+                [['REASON', 'Reason for request'], ['COMPENSATION', 'Compensation and work arrangement'], ['JOB', 'Job description and qualifications'], ['REMARKS', 'Additional remarks'], ['OTHER', 'Other details']].forEach(function (pair) {
+                    var list = groups[pair[0]];
+                    if (!list.length) { return; }
+                    var sec = reviewEl('div', 'mrf-x-sec');
+                    sec.appendChild(reviewEl('h3', 'mrf-x-hd', pair[1]));
+                    list.forEach(function (a) {
+                        if (pair[0] === 'REMARKS' && list.length === 1) { sec.appendChild(reviewEl('div', 'mrf-x-full', a.answer)); return; }
+                        var row = reviewEl('div', 'mrf-x-row');
+                        row.appendChild(reviewEl('div', 'mrf-x-key', a.question_text));
+                        row.appendChild(reviewEl('div', 'mrf-x-val', a.answer));
+                        sec.appendChild(row);
+                    });
+                    nodes.push(sec);
+                });
+                if (!d.answers.length) { nodes.push(reviewEl('div', 'mrf-review-empty', MRF_REQ_REVIEW_NO_ANSWERS_TEXT)); }
                 reviewBody.replaceChildren.apply(reviewBody, nodes);
+
+                var approval = reviewEl('div', 'mrf-x-approval');
+                // before a decision the review window already has the live controls, so these lines are for the PDF only
+                var details = reviewEl('div', d.decided_at ? '' : 'mrf-x-printonly');
+                details.appendChild(reviewEl('div', 'mrf-x-label', 'Approval (HR use)'));
+                var two = reviewEl('div', 'mrf-x-pair');
+                two.appendChild(block('', 'Credited recruiter', d.recruiter ? d.recruiter.name : MRF_REQ_RECRUITER_UNASSIGNED_TEXT));
+                two.appendChild(block('', 'Status', d.status));
+                details.appendChild(two);
+                details.appendChild(block('', 'HR remarks', d.remarks || '', 'mrf-x-remarks'));
+                approval.appendChild(details);
 
                 var sign = reviewEl('div', 'mrf-paper-sign');
                 [
                     [MRF_REQ_REVIEW_SIGN_REQUESTED, d.submitted_by],
-                    [MRF_REQ_REVIEW_SIGN_REVIEWED, d.decided_at ? byName : ''],
+                    [MRF_REQ_REVIEW_SIGN_REVIEWED, d.decided_at ? (byRole ? byName + ' (' + byRole + ')' : byName) : ''],
                     [MRF_REQ_REVIEW_SIGN_DATE, d.decided_at ? reviewDate(d.decided_at) : '']
                 ].forEach(function (pair) {
                     var sig = reviewEl('div', 'mrf-paper-sig');
@@ -841,7 +852,8 @@
                     sig.appendChild(reviewEl('div', 'mrf-paper-sig-label', pair[0]));
                     sign.appendChild(sig);
                 });
-                reviewSign.replaceChildren(sign);
+                approval.appendChild(sign);
+                reviewSign.replaceChildren(approval);
                 reviewAttachFill(d);
                 reviewPrint.disabled = false;
             }

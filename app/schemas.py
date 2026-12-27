@@ -539,6 +539,7 @@ class MrfFormQuestionCreate(BaseModel):
     is_required: Optional[StrictBool] = None
     is_classification: StrictBool = False
     allow_multiple: StrictBool = False
+    section: Optional[str] = None
     description: Optional[str] = None
 
 
@@ -549,6 +550,7 @@ class MrfFormQuestionUpdate(BaseModel):
     options: Optional[List[str]] = None
     is_required: Optional[StrictBool] = None
     allow_multiple: Optional[StrictBool] = None
+    section: Optional[str] = None
     description: Optional[str] = None
 
 
@@ -561,6 +563,7 @@ class MrfFormQuestionItem(BaseModel):
     is_classification: bool
     is_position: bool
     allow_multiple: bool = False
+    section: str = "OTHER"
     display_order: int
     description: Optional[str] = None
 
@@ -661,6 +664,7 @@ class MrfAdminRequestListResponse(BaseModel):
 
 
 class MrfAdminRequestAnswerItem(BaseModel):
+    section: str = "OTHER"
     # One answered question (docs/API_CONTRACT.md, GET /api/v1/admin/mrf/requests/{request_id}, part 80). question_text is the current wording.
     question_id: UUID4
     question_text: str

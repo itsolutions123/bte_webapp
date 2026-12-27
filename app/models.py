@@ -304,6 +304,7 @@ class MrfFormQuestion(Base):
     is_classification = Column(Boolean, nullable=False, default=False, server_default="false")
     is_position = Column(Boolean, nullable=False, default=False, server_default="false")  # locked Job Position Title (migration 042)
     allow_multiple = Column(Boolean, nullable=False, default=False, server_default="false")  # migration 044
+    section = Column(String, nullable=False, default="OTHER", server_default="OTHER")  # migration 046
     display_order = Column(Integer, nullable=False)
     # Optional description shown under the question title (migration 026, docs/API_CONTRACT.md "Question description"). NULL when none; never an empty string.
     description = Column(String, nullable=True)

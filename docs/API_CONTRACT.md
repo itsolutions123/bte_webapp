@@ -1242,3 +1242,12 @@ IMPLEMENTED 2026-12-26, user; browser-checked as SUPERADMIN (past range, today, 
 
 ### Hiring overview: MRFs waiting tile
 IMPLEMENTED 2026-12-26, user; confirmed in the browser by the user. Replaces the Open MRFs card. Call site of `GET /api/v1/admin/mrf/requests?page_size=1&status=FOR REVIEW MRF`, showing `total`; links to `/admin/mrf/submissions`. No endpoint change.
+
+### MRF question section (built 2026-12-27, migration 046)
+
+- Values: SUMMARY (top box), REASON (Reason for request), COMPENSATION (Compensation and work arrangement), JOB (Job description and qualifications), REMARKS (Additional remarks), OTHER (Other details).
+- `POST` and `PATCH` `/api/v1/admin/mrf/forms/{form_id}/questions` accept optional `section`. On POST, absent or null means OTHER. On PATCH, absent or null leaves it unchanged; `section` alone is a valid PATCH.
+- Any other value returns 422 "section must be SUMMARY, REASON, COMPENSATION, JOB, REMARKS or OTHER".
+- The question responses of POST, PATCH and `GET /api/v1/admin/mrf/forms/{form_id}` include `section`. Duplicating a form copies it.
+- `GET /api/v1/admin/mrf/requests/{request_id}`: each answer includes `section`. Portal responses are unchanged.
+- Auth, roles and other errors are unchanged.

@@ -142,6 +142,15 @@
                         <input class="form-check-input" type="checkbox" role="switch" id="mrf-q-multi">
                         <label class="form-check-label small fw-bold" for="mrf-q-multi">Allow multiple answers</label>
                     </div>
+                    <label class="form-label small fw-bold mt-3" for="mrf-q-section">Export section</label>
+                    <select class="form-select form-select-sm" id="mrf-q-section">
+                        <option value="SUMMARY">Top box</option>
+                        <option value="REASON">Reason for request</option>
+                        <option value="COMPENSATION">Compensation and work arrangement</option>
+                        <option value="JOB">Job description and qualifications</option>
+                        <option value="REMARKS">Additional remarks</option>
+                        <option value="OTHER">Other details</option>
+                    </select>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-sm btn-outline-dark mrf-form-btn" id="mrf-q-cancel" data-bs-dismiss="modal">Cancel</button>
@@ -400,6 +409,8 @@
                 }
                 var typeText = q.is_classification ? "Classification" : (MRF_FORM_TYPE_LABELS[q.question_type] || q.question_type);
                 if (q.allow_multiple) { typeText += " (multiple answers)"; }
+                var sectionOption = document.querySelector('#mrf-q-section option[value="' + q.section + '"]');
+                if (sectionOption && q.section !== "OTHER") { typeText += " \u00b7 " + sectionOption.textContent; }
                 left.appendChild(makeEl("div", "mrf-form-q-type", typeText));
                 row.appendChild(left);
                 var right = makeEl("div", "d-flex align-items-center gap-3");
@@ -485,6 +496,7 @@
         var qRequiredEl = document.getElementById("mrf-q-required");
         var qMultiWrapEl = document.getElementById("mrf-q-multi-wrap");
         var qMultiEl = document.getElementById("mrf-q-multi");
+        var qSectionEl = document.getElementById("mrf-q-section");
         qRequiredWrapEl.closest(".modal").addEventListener("show.bs.modal", function () {
             qMultiWrapEl.hidden = qType !== "MULTIPLE_CHOICE";
             if (!qEditId) { qMultiEl.checked = false; }
@@ -534,6 +546,7 @@
             qErrorEl.textContent = "";
             qTextEl.value = "";
             qDescEl.value = "";
+            qSectionEl.value = "OTHER";
             qOptionsEl.textContent = "";
             qAddOptionBtn.hidden = type === "YES_NO";
             if (type === "YES_NO") {
@@ -573,6 +586,7 @@
             qErrorEl.textContent = "";
             qTextEl.value = q.question_text;
             qDescEl.value = typeof q.description === "string" ? q.description : "";
+            qSectionEl.value = q.section || "OTHER";
             qOptionsEl.textContent = "";
             qAddOptionBtn.hidden = qType === "YES_NO";
             if (qType === "MULTIPLE_CHOICE" || qType === "YES_NO") {
@@ -624,6 +638,7 @@
             }
             qErrorEl.hidden = true;
             qErrorEl.textContent = "";
+            body.section = qSectionEl.value;
             if (qType === "MULTIPLE_CHOICE") { body.allow_multiple = qMultiEl.checked; }
             setQSaving(true);
             fetch(requestUrl, {
