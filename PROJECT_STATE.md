@@ -3395,3 +3395,15 @@ Next: My Requests has no pager and loads only the first 50 matching requests.
 Not tested: long forms (Store Operations) across two pages; a request that already has a decision; section on Add question and Duplicate; 422 for an invalid section.
 
 Next: My Requests pager (only the first 50 matching requests load).
+
+## 2026-12-27 MRF requestor drawer grouping
+
+- Commit 78b553a, pushed. CSS tag now mrf-portal.css?v=20261227b.
+- GET /api/v1/mrf/requests/{request_id}: each answer now includes section. API_CONTRACT.md updated. No schema change.
+- My Requests drawer: status and HR remarks sit in a colour-coded block in the fixed header.
+- Answers are grouped under the same section headings as the HR review window; SUMMARY answers join the top facts box. Replaces "Short answers" and "Longer answers".
+- User confirmed it works.
+
+Not separately confirmed: long HR remarks, phone layout, each status colour.
+
+Next: My Requests pager (only the first 50 matching requests load).
