@@ -77,44 +77,25 @@
             <main class="col-md-10 px-4 pb-5 ho-main">
                 <h1>Hiring overview <span class="ho-tag">Preview</span></h1>
 
-                <div class="ho-grid ho-top">
-                    <section class="ho-banner">
-                        <div>
-                            <h2>Needs you today</h2>
-                        </div>
-                        <div class="ho-tiles">
-                            <a class="ho-tile" href="/admin/applicants"><b id="ho-new">—</b>New applicants<small>Review now →</small></a>
-                            <div class="ho-tile">
-                                <a class="ho-link" href="/admin/candidates"><b id="ho-stalled">—</b>Stalled candidates<small>Follow up →</small></a>
-                                {% if pill_role|upper in ['SUPERADMIN', 'MANAGER'] %}
-                                <form class="ho-days" id="ho-days-form">
-                                    <label>No movement for <input type="number" id="ho-days" min="1" max="90" step="1" required> days</label>
-                                    <button type="submit">Save</button>
-                                    <span id="ho-days-msg" role="status"></span>
-                                </form>
-                                {% else %}
-                                <div class="ho-days">No movement for <span id="ho-days-text">—</span> days</div>
-                                {% endif %}
-                            </div>
-                            <a class="ho-tile" id="ho-mrf-tile" href="/admin/mrf/submissions"><b id="ho-mrf">—</b>MRFs waiting<small>Review now →</small></a>
-                        </div>
-                    </section>
-                    <section class="ho-card">
-                        <h2>Days to hire</h2>
-                        <div><span class="ho-big" id="ho-hire-days">—</span> <span class="ho-muted">days, last 6 months</span></div>
-                        <div class="ho-bars" id="ho-hire-bars" role="img" aria-label="Days to hire by month"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-                    </section>
-                </div>
-
-                <section class="ho-card">
-                    <div class="ho-row"><h2>Open positions</h2><span class="ho-muted">View all</span></div>
-                    <div id="ho-positions"><div class="ho-muted">Loading…</div></div>
+                <section class="ho-banner">
+                    <h2>Needs you today</h2>
+                    <div class="ho-tiles">
+                        <a class="ho-tile" href="/admin/applicants"><b id="ho-new">—</b><span>New applicants<small>Review applicants</small></span></a>
+                        <a class="ho-tile" id="ho-mrf-tile" href="/admin/mrf/submissions"><b id="ho-mrf">—</b><span>MRFs waiting<small>Review MRFs</small></span></a>
+                        <a class="ho-tile" href="/admin/candidates"><b id="ho-candidates">—</b><span>Candidates<small>View candidates</small></span></a>
+                    </div>
                 </section>
 
                 <section class="ho-card">
-                    <div class="ho-row">
-                        <h2>Hiring activity</h2>
-                        <div class="ho-cal" id="ho-cal">
+                    <div class="ho-row"><h2>Open positions</h2><span class="ho-muted">View all</span></div>
+                    <div class="ho-posgrid" id="ho-positions"><div class="ho-muted">Loading…</div></div>
+                </section>
+
+                <div class="ho-grid ho-bottom">
+                    <section class="ho-card">
+                        <div class="ho-row">
+                            <h2>Pipeline</h2>
+                            <div class="ho-cal" id="ho-cal">
                             <button type="button" class="ho-cal-toggle" id="ho-cal-toggle" aria-expanded="false">
                                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
                                 <span id="ho-pipe-range">All time</span> ▾
@@ -126,22 +107,19 @@
                             </div>
                             <input type="hidden" id="ho-from"><input type="hidden" id="ho-to">
                         </div>
-                    </div>
-                    <span class="ho-muted" id="ho-date-msg" role="status"></span>
-                    <span id="ho-units-range" hidden></span>
-                    <div class="ho-stats">
-                        <div class="ho-stat applied"><b id="ho-pipe-applied">—</b><span class="ho-muted">Applicants</span></div>
-                        <div class="ho-stat candidate"><b id="ho-pipe-candidate">—</b><span class="ho-muted">Candidates</span></div>
-                        <div class="ho-stat pooled"><b id="ho-pipe-pooled">—</b><span class="ho-muted">Pooled</span></div>
-                        <div class="ho-stat hired"><b id="ho-pipe-hired">—</b><span class="ho-muted">Hired</span></div>
-                        <div class="ho-stat failed"><b id="ho-pipe-failed">—</b><span class="ho-muted">Failed</span></div>
-                    </div>
-                    <div class="ho-unitbox">
-                        <b>Positions filled by unit</b>
-                        <div class="ho-units" id="ho-units"></div>
-                        <div class="ho-muted" id="ho-unassigned" hidden></div>
-                    </div>
-                </section>
+                        </div>
+                        <span class="ho-muted" id="ho-date-msg" role="status"></span>
+                        <div class="ho-pipe"><span>Applicants</span><div class="ho-track"><div class="ho-fill applied" id="ho-bar-applied"></div></div><b id="ho-pipe-applied">—</b></div>
+                        <div class="ho-pipe"><span>Candidates</span><div class="ho-track"><div class="ho-fill candidate" id="ho-bar-candidate"></div></div><b id="ho-pipe-candidate">—</b></div>
+                        <div class="ho-pipe"><span>Hired</span><div class="ho-track"><div class="ho-fill hired" id="ho-bar-hired"></div></div><b id="ho-pipe-hired">—</b></div>
+                        <div class="ho-outcomes"><span>Pooled <b id="ho-pipe-pooled">—</b></span><span class="ho-failed">Failed <b id="ho-pipe-failed">—</b></span></div>
+                    </section>
+                    <section class="ho-card">
+                        <h2>Days to hire</h2>
+                        <div><span class="ho-big" id="ho-hire-days">—</span> <span class="ho-muted">days, last 6 months</span></div>
+                        <div class="ho-bars" id="ho-hire-bars" role="img" aria-label="Days to hire by month"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                    </section>
+                </div>
             </main>
         </div>
     </div>
@@ -160,6 +138,31 @@
         .ho-m-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; margin: 0; border-radius: 10px; border: 1px solid #d9d5c8; background: #fff; color: #161616; font-weight: 700; text-decoration: none; }
         .ho-m-btn:hover { color: #161616; border-color: #c9a227; }
         .ho-m-btn-gold { background: #e8c65a; border-color: #e8c65a; }
+        .ho-main { gap: 24px; }
+        .ho-tiles .ho-tile { display: flex; align-items: center; gap: 16px; min-height: 72px; color: #fff; text-decoration: none; }
+        .ho-tiles .ho-tile b { min-width: 36px; }
+        .ho-posgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+        .ho-pos { display: flex; flex-direction: column; gap: 16px; padding: 20px; border: 0; border-radius: 16px; text-align: left; color: #161616; }
+        .ho-pos-head { display: flex; align-items: center; gap: 14px; }
+        .ho-initial { flex: none; width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 20px; font-weight: 800; }
+        .ho-pos-name { flex: 1; min-width: 0; }
+        .ho-pos-name b, .ho-pos-name span { display: block; overflow-wrap: anywhere; }
+        .ho-days-tag { background: #fff; border-radius: 20px; padding: 4px 12px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+        .ho-slots { display: flex; gap: 6px; }
+        .ho-slot { flex: 1; height: 10px; border-radius: 5px; background: #fff; overflow: hidden; }
+        .ho-slot span { display: block; height: 100%; }
+        .ho-pos-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 14px; }
+        .ho-bottom { grid-template-columns: 3fr 1fr; }
+        .ho-pipe { display: grid; grid-template-columns: 100px 1fr 48px; gap: 16px; align-items: center; }
+        .ho-pipe b { text-align: right; }
+        .ho-track { height: 24px; border-radius: 6px; background: #f1efe6; overflow: hidden; }
+        .ho-fill { width: 0; height: 100%; }
+        .ho-fill.applied { background: #1b1a16; }
+        .ho-fill.candidate { background: #6b561b; }
+        .ho-fill.hired { background: #c9a227; }
+        .ho-outcomes { display: flex; gap: 32px; border-top: 1px solid #eeeadd; padding-top: 14px; }
+        .ho-failed { color: #a32d20; }
+        @media (max-width: 991px) { .ho-bottom { grid-template-columns: 1fr; } }
         @media (max-width: 575px) { .ho-facts { grid-template-columns: 1fr 1fr; } .ho-fact:last-child { grid-column: 1 / -1; } }
     </style>
     <div class="modal fade" id="ho-modal" tabindex="-1" aria-labelledby="ho-m-title" aria-hidden="true">
@@ -219,50 +222,18 @@
         loadWaitingMrfs();
         setInterval(() => { if (!document.hidden) loadWaitingMrfs(); }, 60000);
 
-        let stalledRequest = 0;
-        function showStalled(data) {
-            document.getElementById('ho-stalled').textContent = data.count;
-            const text = document.getElementById('ho-days-text');
-            if (text) text.textContent = data.days;
-            const input = document.getElementById('ho-days');
-            // keep a value the user is still typing
-            if (input && (input.dataset.saved === undefined || input.value === input.dataset.saved)) {
-                input.value = input.dataset.saved = String(data.days);
-            }
-        }
-        async function loadStalled() {
-            const mine = ++stalledRequest;
+        async function loadCandidates() {
             try {
-                const res = await fetch('/api/v1/admin/stalled-candidates');
+                const res = await fetch('/api/v1/admin/candidates?limit=1');
                 if (!res.ok) return;
-                const data = await res.json();
-                if (mine === stalledRequest) showStalled(data);
+                const total = (await res.json()).total;
+                if (Number.isInteger(total)) document.getElementById('ho-candidates').textContent = total;
             } catch (err) {
-                console.error('Failed to load stalled candidates:', err);
+                console.error('Failed to load candidates:', err);
             }
         }
-        document.getElementById('ho-days-form')?.addEventListener('submit', async event => {
-            event.preventDefault();
-            const input = document.getElementById('ho-days');
-            const msg = document.getElementById('ho-days-msg');
-            const mine = ++stalledRequest;
-            try {
-                const res = await fetch('/api/v1/admin/stalled-candidates/days', {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ days: Number(input.value) })
-                });
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const data = await res.json();
-                input.dataset.saved = input.value;
-                if (mine === stalledRequest) showStalled(data);
-                msg.textContent = 'Saved';
-            } catch (err) {
-                msg.textContent = 'Not saved';
-            }
-        });
-        loadStalled();
-        setInterval(() => { if (!document.hidden) loadStalled(); }, 60000);
+        loadCandidates();
+        setInterval(() => { if (!document.hidden) loadCandidates(); }, 60000);
 
         function hoRangeQuery() {
             const query = new URLSearchParams();
@@ -279,16 +250,15 @@
             document.getElementById('ho-date-msg').textContent = bad ? 'Start date is after end date.' : '';
             const label = bad ? '—' : from && to ? from + ' to ' + to : from ? 'From ' + from : to ? 'Up to ' + to : 'All time';
             document.getElementById('ho-pipe-range').textContent = label;
-            document.getElementById('ho-units-range').textContent = label;
             // clear first, so old figures never sit under new dates
             for (const key of ['applied', 'candidate', 'hired', 'pooled', 'failed']) {
                 document.getElementById('ho-pipe-' + key).textContent = '—';
             }
-            document.getElementById('ho-units').replaceChildren();
-            document.getElementById('ho-unassigned').hidden = true;
+            for (const key of ['applied', 'candidate', 'hired']) {
+                document.getElementById('ho-bar-' + key).style.width = '0';
+            }
             if (bad) return;
             loadPipeline();
-            loadPositions();
         }
         for (const id of ['ho-from', 'ho-to']) {
             document.getElementById(id).addEventListener('change', hoApplyRange);
@@ -308,6 +278,9 @@
                 if (range !== hoRangeQuery()) return;
                 for (const key of ['applied', 'candidate', 'hired', 'pooled', 'failed']) {
                     if (Number.isInteger(data[key])) document.getElementById('ho-pipe-' + key).textContent = data[key];
+                }
+                for (const key of ['applied', 'candidate', 'hired']) {
+                    document.getElementById('ho-bar-' + key).style.width = (data.applied ? data[key] / data.applied * 100 : 0) + '%';
                 }
             } catch (err) {
                 console.error('Failed to load pipeline:', err);
@@ -389,46 +362,53 @@
                 mrfBox.replaceChildren(hoEl('div', 'ho-muted', 'Could not load the MRF.'));
             }
         }
+        // [card background, accent]; a brand_id always maps to the same pair
+        const HO_TONES = [['#fbf1cf', '#85670f'], ['#e3eef6', '#1f5f8b'], ['#e6f0e4', '#3d6b35'], ['#f6e6e0', '#9a4528']];
+        const HO_MAX_SLOTS = 10;
+        function hoTone(id) {
+            return HO_TONES[[...String(id)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % HO_TONES.length];
+        }
+        function hoSlots(filled, needed, color) {
+            const wrap = hoEl('span', 'ho-slots');
+            wrap.setAttribute('aria-hidden', 'true');
+            if (!needed) return wrap;
+            const count = needed <= HO_MAX_SLOTS ? needed : 1;
+            for (let i = 0; i < count; i++) {
+                const slot = hoEl('span', 'ho-slot');
+                const fill = hoEl('span');
+                fill.style.background = color;
+                fill.style.width = (count === 1 ? Math.min(filled / needed, 1) * 100 : i < filled ? 100 : 0) + '%';
+                slot.append(fill);
+                wrap.append(slot);
+            }
+            return wrap;
+        }
+        function hoCard(p) {
+            const [background, accent] = hoTone(p.brand_id);
+            const card = hoEl('button', 'ho-pos ho-job-card');
+            card.type = 'button';
+            card.style.background = background;
+            card.addEventListener('click', () => openPosition(p));
+            const initial = hoEl('span', 'ho-initial', (p.brand_name || '?').charAt(0).toUpperCase());
+            initial.style.background = accent;
+            initial.setAttribute('aria-hidden', 'true');
+            const name = hoEl('span', 'ho-pos-name');
+            name.append(hoEl('b', '', p.title), hoEl('span', 'ho-muted', p.brand_name));
+            const head = hoEl('span', 'ho-pos-head');
+            head.append(initial, name, hoEl('span', 'ho-days-tag', p.days_open === null ? '—' : p.days_open + (p.days_open === 1 ? ' day open' : ' days open')));
+            const foot = hoEl('span', 'ho-pos-foot');
+            foot.append(hoEl('b', '', p.needed ? p.filled + ' of ' + p.needed + ' filled' : '—'), hoEl('span', '', 'Recruiter: ' + (p.recruiter_name || 'Unassigned')));
+            card.append(head, hoSlots(p.filled, p.needed, accent), foot);
+            return card;
+        }
         async function loadPositions() {
             try {
-                const range = hoRangeQuery();
-                const res = await fetch('/api/v1/admin/hiring-positions' + range);
+                const res = await fetch('/api/v1/admin/hiring-positions');
                 if (!res.ok) return;
                 const data = await res.json();
-
-                if (range !== hoRangeQuery()) return;
-                const cards = data.positions.map(p => {
-                    const card = hoEl('div', 'ho-job-row');
-                    card.classList.add('ho-job-card');
-                    card.tabIndex = 0;
-                    card.setAttribute('role', 'button');
-                    card.addEventListener('click', () => openPosition(p));
-                    card.addEventListener('keydown', e => {
-                        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPosition(p); }
-                    });
-                    const name = hoEl('div');
-                    name.append(hoEl('b', '', p.title), hoEl('div', 'ho-muted', p.brand_name));
-                    const ratio = hoEl('b', '', hoRatio(p.filled, p.needed));
-                    ratio.title = 'Filled / needed';
-                    const days = hoEl('div');
-                    days.append(hoEl('span', 'ho-tag', p.days_open === null ? '—' : p.days_open + (p.days_open === 1 ? ' day open' : ' days open')));
-                    card.append(name, ratio, days, hoEl('span', 'ho-muted', p.recruiter_name || 'Unassigned'), hoEl('span', 'ho-muted', '›'));
-                    return card;
-                });
+                const cards = data.positions.map(hoCard);
                 document.getElementById('ho-positions').replaceChildren(
                     ...(cards.length ? cards : [hoEl('div', 'ho-muted', 'No open positions linked to an MRF.')]));
-
-                document.getElementById('ho-units').replaceChildren(...data.units.map(u => {
-                    const box = hoEl('div');
-                    const ring = hoEl('div', 'ho-ring lg', hoRatio(u.filled, u.needed));
-                    ring.title = 'Filled / needed';
-                    box.append(ring, hoEl('b', '', u.name));
-                    return box;
-                }));
-
-                const note = document.getElementById('ho-unassigned');
-                note.hidden = !data.unassigned_mrfs;
-                note.textContent = data.unassigned_mrfs + (data.unassigned_mrfs === 1 ? ' MRF' : ' MRFs') + ' not counted: no linked job or unit.';
             } catch (err) {
                 console.error('Failed to load hiring positions:', err);
             }

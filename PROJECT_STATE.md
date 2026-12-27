@@ -3435,3 +3435,13 @@ Not separately confirmed: return to page 1 after a tab, search or date change; p
 Not separately confirmed: modal load failures and keyboard opening, calendar month arrows and start-date-only range, phone and tablet layout, Manager and Recruiter accounts.
 
 Next: decide whether the preview replaces the live /admin/home; View all does nothing yet.
+
+## 2026-12-27 Hiring overview preview redesign
+- Work mode: feature change on the preview page (/admin/home?preview=1). Live /admin/home not changed.
+- Needs you today: New applicants, MRFs waiting, Candidates. Stalled candidates removed from the page; its routes remain.
+- Open positions are cards coloured by brand, with one slot per opening (single bar above 10). Same modal.
+- Pipeline is bars for Applicants, Candidates, Hired, with Pooled and Failed below. Date range filters the Pipeline only.
+- Positions filled by unit removed from the page. Days to hire sits beside the Pipeline.
+- No backend, endpoint or schema change. API_CONTRACT.md updated. SCHEMA.md and SECURITY.md unchanged.
+- Confirmed working by the user. Not tested: phone and tablet, Manager and Recruiter, load failures, over 10 openings.
+- Cleanup left: unused CSS in admin_home_preview.html (stats, units, ring, job row, stalled days).
