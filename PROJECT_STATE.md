@@ -3373,3 +3373,13 @@ From a session with no handover (0ac9fc0 to ae6b112), browser testing not record
 Not tested: 422 for unknown status and over-long search; Logout failure message on Forms; phone and tablet layout of the new cards, tabs and date fields; Closed and Partially closed badges with real rows.
 
 Next: check the items under Not tested, phone layout first.
+
+## 2026-12-27 MRF My Requests phone date filter
+
+- 8e943f6: on phones, a calendar button beside search shows or hides From, To and Clear dates. Desktop layout unchanged. CSS tag is now ?v=20261227a.
+- No endpoint or schema change.
+- User checked on a phone and reported it all works, including the request details panel. The Forms cards were also seen in a phone screenshot.
+
+Still not tested: 422 for unknown status and over-long search; Logout failure message on Forms; tablet layout; Closed and Partially closed badges with real rows.
+
+Next: My Requests has no pager and loads only the first 50 matching requests.
