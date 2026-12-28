@@ -1288,4 +1288,4 @@ Schema: SCHEMA.md, migration 047. Base path `/api/v1/admin/candidates/{candidate
 - Notes: `POST .../notes` accepts an optional `stage`; note items gain `stage` (string or null). `GET .../notes` is otherwise unchanged.
 - `PATCH /api/v1/admin/candidates/{candidate_id}`: moving to a later stage with unticked active items in the current stage returns 409 `{"detail": "stage checklist is not finished"}`.
 - Errors: 404 unknown candidate, item or file; 409 `{"detail": "candidate is locked"}` for tick or file changes; 413 file too large; 415 wrong file type; 422 bad input.
-- Call site (planned): the candidate panel in `app/templates/admin_candidates.html`.
+- Call site: the candidate panel in `app/templates/admin_candidates.html`. Checklist BUILT and confirmed by the user 2026-12-28; files and stage notes planned.

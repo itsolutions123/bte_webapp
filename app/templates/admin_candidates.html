@@ -479,6 +479,10 @@
                 <div class="small text-muted mb-2" id="cand-lock-info" hidden></div>
                 <button type="button" class="btn btn-dark fw-bold mb-3" id="cand-lock-btn" disabled>Lock</button>
                 <div class="cand-bar" id="cand-panel-stepper" aria-hidden="true"></div>
+                <div class="border rounded bg-white p-3 mb-3 mt-3">
+                    <div class="d-flex justify-content-between fw-bold mb-1"><span>Stage checklist</span><span id="cand-checklist-count"></span></div>
+                    <div id="cand-checklist"></div>
+                </div>
                 <label class="detail-field-name" for="cand-stage">Change stage</label>
                 <select class="form-select" id="cand-stage" disabled></select>
             </div>
@@ -695,11 +699,74 @@
             renderLock();
         }
         document.getElementById('cand-stage').addEventListener('change', function () { changeStage(this.value); });
+        var checklistKey = '', checklistToken = 0;
+        function renderChecklist() {
+            if (!current) return;
+            var locked = !!current.locked_at;
+            var key = current.id + '|' + current.stage + '|' + locked;
+            if (key === checklistKey) return;
+            checklistKey = key;
+            document.getElementById('cand-checklist').textContent = 'Loading...';
+            document.getElementById('cand-checklist-count').textContent = '';
+            loadChecklist(current.id, current.stage, locked);
+        }
+        function loadChecklist(id, stage, locked) {
+            var token = ++checklistToken;
+            var box = document.getElementById('cand-checklist');
+            var countEl = document.getElementById('cand-checklist-count');
+            var base = '/api/v1/admin/candidates/' + encodeURIComponent(id) + '/checklist';
+            fetch(base + '?stage=' + encodeURIComponent(stage), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                .then(function (r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
+                .then(function (body) {
+                    if (token !== checklistToken) return;
+                    box.textContent = body.data.length ? '' : 'No checklist for this stage.';
+                    var done = body.data.filter(function (i) { return i.ticked; }).length;
+                    countEl.textContent = body.data.length ? done + ' of ' + body.total : '';
+                    body.data.forEach(function (item) {
+                        var row = el('label', 'd-flex align-items-start gap-2 py-2', '');
+                        var input = el('input', 'form-check-input flex-shrink-0', '');
+                        input.type = 'checkbox';
+                        input.checked = item.ticked;
+                        input.disabled = locked;
+                        var text = el('span', '', '');
+                        text.appendChild(el('span', 'd-block', item.label));
+                        if (item.ticked) {
+                            text.appendChild(el('span', 'd-block small text-muted', (item.ticked_by_name || 'Unknown user') + ' \u00b7 ' + formatWhen(item.ticked_at)));
+                        }
+                        input.addEventListener('change', function () {
+                            input.disabled = true;
+                            fetch(base + '/' + encodeURIComponent(item.item_id), { method: input.checked ? 'PUT' : 'DELETE', credentials: 'same-origin' })
+                                .then(function (r) {
+                                    if (!r.ok) throw new Error(r.status === 409 ? 'candidate is locked' : 'HTTP ' + r.status);
+                                    if (!current || current.id !== id || current.stage !== stage) return;
+                                    loadChecklist(id, stage, locked);
+                                    loadEvents(id);
+                                })
+                                .catch(function (err) {
+                                    input.checked = !input.checked;
+                                    input.disabled = locked;
+                                    if (current && current.id === id) showPanelMsg('Could not save the checklist: ' + err.message);
+                                });
+                        });
+                        row.appendChild(input);
+                        row.appendChild(text);
+                        box.appendChild(row);
+                    });
+                })
+                .catch(function () {
+                    if (token !== checklistToken) return;
+                    checklistKey = '';
+                    box.textContent = 'Could not load the checklist';
+                });
+        }
         function openPanel(id) {
             var found = null;
             ((lastData && lastData.data) || []).forEach(function (r) { if (r.id === id) found = r; });
             if (!found) return;
-            current = found;
+            current = found; checklistKey = '';
             document.getElementById('cand-panel-avatar').textContent = initials(found.applicant_name);
             document.getElementById('cand-panel-name').textContent = found.applicant_name || '-';
             document.getElementById('cand-panel-subline').textContent = (found.job_title || '-') + ' \u00b7 ' + (found.brand_name || '-');
@@ -747,6 +814,8 @@
             if (e.event_type === 'unlocked') return who + ' unlocked the candidate';
             if (e.event_type === 'note_edited') return who + ' edited a note';
             if (e.event_type === 'note_deleted') return who + ' deleted a note';
+            if (e.event_type === 'checklist_ticked') return who + ' ticked "' + (e.note_body || 'an item') + '"';
+            if (e.event_type === 'checklist_unticked') return who + ' unticked "' + (e.note_body || 'an item') + '"';
             return who + ' ' + e.event_type;
         }
         function loadEvents(id, page) {
@@ -773,7 +842,7 @@
                         row.appendChild(el('span', '', eventText(e)));
                         row.appendChild(el('span', 'text-muted text-nowrap', formatWhen(e.created_at)));
                         item.appendChild(row);
-                        if (e.note_body) {
+                        if (e.note_body && e.event_type.indexOf('checklist_') !== 0) {
                             var more = el('details', 'text-muted', '');
                             more.appendChild(el('summary', '', e.event_type === 'note_edited' ? 'Show text before the edit' : 'Show deleted text'));
                             var text = el('div', 'text-break', e.note_body);
@@ -805,6 +874,7 @@
         var lockBtn = document.getElementById('cand-lock-btn');
         var myRole = null;
         function renderLock() {
+            renderChecklist();
             var locked = !!current && !!current.locked_at;
             var canUnlock = myRole === 'SUPERADMIN' || myRole === 'MANAGER';
             var info = document.getElementById('cand-lock-info');
