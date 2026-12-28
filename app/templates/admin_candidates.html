@@ -442,6 +442,17 @@
         [data-pane] { animation: cand-in .35s ease-out; }
         @keyframes cand-in { from { opacity: 0; transform: translateY(10px); } }
         @media (prefers-reduced-motion: reduce) { [data-pane] { animation: none; } .cand-tabs button { transition: none; } }
+        #cand-panel-subline { display: none; }
+        .cand-ov { margin-bottom: 1.25rem; }
+        .cand-ov small { display: block; font-size: .65rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+        .cand-ov .ov-sum { background: #faf8f1; border: 1px solid #d9d5c8; border-top: 3px solid #c9a227; padding: .65rem .85rem; }
+        .cand-ov .ov-big { font-size: 1.4rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+        .cand-ov .ov-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; border-top: 1px solid #d9d5c8; margin-top: .4rem; padding-top: .45rem; font-weight: 700; font-size: .85rem; }
+        .cand-ov h6 { margin: .75rem 0 0; padding: .3rem .75rem; background: #17140d; color: #f2d16b; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+        .cand-ov table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .82rem; }
+        .cand-ov th, .cand-ov td { border: 1px solid #d9d5c8; padding: .35rem .75rem; vertical-align: middle; overflow-wrap: anywhere; }
+        .cand-ov th { width: 36%; background: #f7f5ee; font-weight: 500; color: #4b4a45; }
+        .cand-ov td { font-weight: 700; }
     </style>
 </head>
 <body>
@@ -510,39 +521,34 @@
                 <label class="detail-field-name" for="cand-stage">Change stage</label>
                 <select class="form-select" id="cand-stage" disabled></select>
             </div>
-            <div class="cand-row" data-pane="overview">
-                <div class="cand-assign">
-                    <label class="detail-field-name" for="cand-assignee">Assigned To</label>
-                    <fieldset id="cand-assign-lock"><select class="form-select" id="cand-assignee" disabled><option value="">Loading...</option></select></fieldset>
-                    <div class="text-muted small mt-1" id="cand-assignee-note" hidden></div>
-                </div>
-                <div class="detail-resume">
-                    <button type="button" class="btn btn-outline-dark fw-bold" id="cand-resume-btn">View resume</button>
-                </div>
-            </div>
-            <div class="cand-details" data-pane="overview">
+            <div class="cand-details cand-ov" data-pane="overview">
                 <div class="cand-notice" id="cand-detail-msg" role="alert" hidden></div>
-                <div class="cand-card">
-                    <div class="detail-fields-title">Contact</div>
-                    <div class="detail-fields">
-                    <div class="detail-field"><div class="detail-field-name">Contact number</div><div class="detail-field-text" id="cand-d-phone">&mdash;</div></div>
-                    <div class="detail-field"><div class="detail-field-name">Age</div><div class="detail-field-text" id="cand-d-age">&mdash;</div></div>
-                    <div class="detail-field"><div class="detail-field-name">Gender</div><div class="detail-field-text" id="cand-d-gender">&mdash;</div></div>
-                    <div class="detail-field detail-field-full"><div class="detail-field-name">Email</div><div class="detail-field-text" id="cand-d-email">&mdash;</div></div>
-                    <div class="detail-field detail-field-full"><div class="detail-field-name">Address</div><div class="detail-field-text" id="cand-d-address">&mdash;</div></div>
+                <div class="ov-sum">
+                    <small>Position title</small>
+                    <div class="ov-big" id="cand-d-position">&mdash;</div>
+                    <div class="ov-three">
+                        <div><small>Brand</small><span id="cand-d-brand">&mdash;</span></div>
+                        <div><small>Classification</small><span id="cand-d-class">&mdash;</span></div>
+                        <div><small>Employment type</small><span id="cand-d-type">&mdash;</span></div>
                     </div>
                 </div>
-                <div class="cand-card">
-                    <div class="detail-fields-title">Application</div>
-                    <div class="detail-fields">
-                    <div class="detail-field"><div class="detail-field-name">Position</div><div class="detail-field-text" id="cand-d-position">&mdash;</div></div>
-                    <div class="detail-field"><div class="detail-field-name">Brand</div><div class="detail-field-text" id="cand-d-brand">&mdash;</div></div>
-                    <div class="detail-field"><div class="detail-field-name">Classification</div><div class="detail-field-text" id="cand-d-class">&mdash;</div></div>
-                    <div class="detail-field"><div class="detail-field-name">Employment type</div><div class="detail-field-text" id="cand-d-type">&mdash;</div></div>
-                    <div class="detail-field"><div class="detail-field-name">Score</div><div class="detail-field-text" id="cand-d-score">&mdash;</div></div>
-                    <div class="detail-field"><div class="detail-field-name">Moved to candidates</div><div class="detail-field-text" id="cand-d-moved">&mdash;</div></div>
-                    </div>
-                </div>
+                <h6>Assignment</h6>
+                <table>
+                    <tr><th>Assigned to</th><td><fieldset id="cand-assign-lock"><select class="form-select form-select-sm" id="cand-assignee" aria-label="Assigned to" disabled><option value="">Loading...</option></select></fieldset><div class="text-muted small mt-1" id="cand-assignee-note" hidden></div></td></tr>
+                    <tr><th>Resume</th><td><button type="button" class="btn btn-sm btn-outline-dark fw-bold" id="cand-resume-btn">View resume</button></td></tr>
+                </table>
+                <h6>Contact</h6>
+                <table>
+                    <tr><th>Contact number</th><td><span id="cand-d-phone">&mdash;</span></td></tr>
+                    <tr><th>Email</th><td><span id="cand-d-email">&mdash;</span></td></tr>
+                    <tr><th>Address</th><td><span id="cand-d-address">&mdash;</span></td></tr>
+                    <tr><th>Age / Gender</th><td><span id="cand-d-age">&mdash;</span> / <span id="cand-d-gender">&mdash;</span></td></tr>
+                </table>
+                <h6>Application</h6>
+                <table>
+                    <tr><th>Score</th><td><span id="cand-d-score">&mdash;</span></td></tr>
+                    <tr><th>Moved to candidates</th><td><span id="cand-d-moved">&mdash;</span></td></tr>
+                </table>
             </div>
             <div class="cand-card" data-pane="notes">
                 <div class="detail-fields-title">Notes</div>

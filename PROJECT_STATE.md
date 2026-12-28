@@ -3497,3 +3497,11 @@ Next: decide whether the preview replaces the live /admin/home; View all does no
 - Mockup (approved): https://claude.ai/artifact/ErwMupKskvqmQnajbBJ9T1
 - Confirmed by the user: editor height, form dropdown and pointer.
 - Not separately confirmed: Save keeping a change, published and archived jobs, phone and tablet.
+
+## 2026-12-28: Compact Overview in the candidate drawer
+- Work mode: feature change, frontend only (app/templates/admin_candidates.html).
+- MRF-form style: position summary block, then Assignment, Contact and Application tables. Header position and brand line hidden.
+- No endpoint, schema or security change.
+- Mockup (approved): https://claude.ai/artifact/FPxAU6C9gjLxKSY6qpEeGy
+- Checks confirmed by the user, cases not itemised.
+- Next: Offer tag between Checklist and Notes (editable offer management, in the mockup). Needs contract, schema and a migration; NOT built.
