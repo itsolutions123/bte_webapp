@@ -616,6 +616,7 @@ async def list_applications(
     status: Optional[str] = Query(None),
     date_from: Optional[date] = Query(None),
     date_to: Optional[date] = Query(None),
+    search: Optional[str] = Query(None, max_length=100),
     db: AsyncSession = Depends(get_db),
 ):
     _, _, start, end = _resolve_metrics_period(None, date_from, date_to)
@@ -665,6 +666,17 @@ async def list_applications(
         count_query = count_query.where(*period)
         list_query = list_query.where(*period)
         status_counts_query = status_counts_query.where(*period)
+
+    term = (search or "").strip()
+    if term:
+        pattern = "%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        a, j = Applicant.__table__.alias(), Job.__table__.alias()
+        matches = Application.applicant_id.in_(
+            select(a.c.id).where(func.concat(a.c.first_name, " ", a.c.last_name).ilike(pattern, escape="\\"))
+        ) | Application.job_id.in_(select(j.c.id).where(j.c.title.ilike(pattern, escape="\\")))
+        count_query = count_query.where(matches)
+        list_query = list_query.where(matches)
+        status_counts_query = status_counts_query.where(matches)
 
     total_result = await db.execute(count_query)
     total = total_result.scalar_one()
