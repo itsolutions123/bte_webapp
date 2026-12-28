@@ -518,13 +518,46 @@
         #applicantDetailModal .assess-summary:focus:not(:focus-visible) { outline: none; }
         #applicantDetailModal .assess-summary:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 4px; border-radius: 0.5rem; }
     </style>
+    <style>
+        #applicantDetailModal { display: flex; flex-direction: column; background: transparent; box-shadow: none; border-radius: 0; }
+        #applicantDetailModal::before { display: none; }
+        .app-tabs { display: flex; align-items: flex-end; gap: .35rem; height: 4rem; flex: 0 0 4rem; padding: 0 1.75rem; }
+        .app-tabs button { width: 11rem; height: 2.5rem; border: 0; border-radius: .65rem .65rem 0 0; font-weight: 800; font-size: .85rem; color: #141414; box-shadow: inset 0 -6px 8px -6px rgba(0,0,0,.25); transition: height .3s cubic-bezier(.3,1.4,.5,1); }
+        .app-tabs button:hover { height: 2.95rem; }
+        .app-tabs button[aria-pressed="true"] { height: 3.5rem; box-shadow: none; }
+        .app-tabs button:focus-visible { outline: 3px solid var(--accent-gold); outline-offset: -3px; }
+        [data-tab="resume"] { background: #f2d16b; }
+        [data-tab="overview"] { background: #aecbeb; }
+        [data-tab="answers"] { background: #a9d3b0; }
+        .app-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; }
+        .app-failed { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .7rem; border: 1px solid rgba(180,35,24,.35); border-radius: 999px; background: #fdecec; color: #a81c12; font-size: .75rem; font-weight: 800; line-height: 1.2; text-transform: uppercase; letter-spacing: .04em; }
+        .app-failed::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; }
+        .app-page { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg-card); border-top: 6px solid var(--app-edge, #f2d16b); border-radius: .875rem 0 0 0; overflow: hidden; }
+        #applicantDetailModal .detail-body { display: block; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+        #applicantDetailModal .detail-col { display: block; height: auto; overflow: visible; }
+        #applicantDetailModal .detail-body { display: flex; flex-direction: column; }
+        #applicantDetailModal .detail-col { display: contents; }
+        #applicantDetailModal .detail-card { flex-shrink: 0; }
+        #applicantDetailModal [data-pane="resume"]:not([hidden]) { position: static; display: flex; flex-direction: column; flex: 1 0 24rem; margin-bottom: 0; }
+        #applicantDetailModal .detail-resume-frame { width: 100%; height: auto; flex: 1 1 0; min-height: 0; }
+        #applicantDetailModal [data-pane] { animation: app-in .35s ease-out; }
+        #applicantDetailModal [data-pane][hidden] { display: none !important; }
+        @keyframes app-in { from { opacity: 0; transform: translateY(10px); } }
+        @media (prefers-reduced-motion: reduce) { #applicantDetailModal [data-pane] { animation: none; } .app-tabs button { transition: none; } }
+    </style>
     <div class="applicant-panel-backdrop" id="applicantDetailBackdrop" aria-hidden="true"></div>
     <div class="applicant-panel" id="applicantDetailModal" role="dialog" aria-modal="true" aria-labelledby="applicantDetailName" aria-hidden="true">
+        <div class="app-tabs" role="group" aria-label="Applicant sections">
+            <button type="button" data-tab="resume" aria-pressed="true">Resume</button>
+            <button type="button" data-tab="overview" aria-pressed="false">Overview</button>
+            <button type="button" data-tab="answers" aria-pressed="false">Answers</button>
+        </div>
+        <div class="app-page">
         <div class="detail-header">
             <div class="d-flex align-items-start gap-3">
                 <div class="detail-avatar" id="applicant-detail-avatar" aria-hidden="true">&mdash;</div>
                 <div class="flex-grow-1">
-                    <span class="detail-name" id="applicantDetailName">First Name &amp; Last Name</span>
+                    <div class="app-name-row"><span class="detail-name" id="applicantDetailName">First Name &amp; Last Name</span><span class="app-failed d-none" id="applicant-detail-failed-pill">Failed</span></div>
                     <div class="detail-subline" id="applicant-detail-subline">Application details</div>
 <div class="detail-contact"><span id="applicant-detail-phone">&mdash;</span><span id="applicant-detail-email">&mdash;</span></div>
                 </div>
@@ -556,11 +589,10 @@
                     <span class="detail-step-label">Hired</span>
                 </div>
             </div>
-            <span class="applicant-status d-none" id="applicant-detail-failed-pill" style="color:#b42318;background-color:rgba(180,35,24,.12);margin-top:0.6rem;display:inline-block;">Failed</span>
         </div>
         <div class="detail-body">
             <div class="detail-col">
-                <section class="detail-card">
+                <section class="detail-card" data-pane="overview">
 <div class="info-group"><h3 class="info-title">Personal</h3><dl class="info-list">
 <div class="info-row"><dt>Age</dt><dd id="applicant-detail-age">&mdash;</dd></div>
 <div class="info-row"><dt>Gender</dt><dd id="applicant-detail-gender">&mdash;</dd></div>
@@ -572,7 +604,7 @@
 <div class="info-row"><dt>Date submitted</dt><dd id="applicant-detail-submitted">&mdash;</dd></div>
 </dl></div>
 </section>
-<details class="detail-card" id="applicant-detail-assess">
+<details class="detail-card" id="applicant-detail-assess" data-pane="answers">
 <summary class="assess-summary">
 <div class="assess-top">
 <div class="applicant-ring assess-ring" id="applicant-detail-score-ring" aria-hidden="true"></div>
@@ -587,10 +619,10 @@
 </details>
             </div>
             <div class="detail-col">
-                <section class="detail-card detail-card-resume">
+                <section class="detail-card detail-card-resume" data-pane="resume">
                     <div class="detail-card-head">
                         <div class="detail-card-title">Resume</div>
-                        <button type="button" class="btn btn-outline-dark btn-sm fw-bold" id="applicant-detail-resume" disabled>Full view</button>
+                        <div class="d-flex gap-2"><button type="button" class="btn btn-outline-dark btn-sm fw-bold disabled" id="applicant-detail-resume-download" aria-disabled="true">Download resume</button><button type="button" class="btn btn-outline-dark btn-sm fw-bold" id="applicant-detail-resume" disabled>Full view</button></div>
                     </div>
                     <iframe class="detail-resume-frame" id="applicant-detail-resume-frame" title="Applicant resume preview" src="about:blank" hidden></iframe>
                     <div class="detail-resume-empty" id="applicant-detail-resume-empty">No resume to show.</div>
@@ -615,13 +647,8 @@
                 <button type="button" class="btn btn-outline-dark fw-bold btn-move-candidate" id="applicant-detail-move-candidate" disabled>Move to Candidate</button>
                 <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" id="applicant-pool-btn" disabled>Pool</button>
                 <button type="button" class="btn btn-outline-danger btn-sm fw-bold" id="applicant-fail-btn" disabled>Fail</button>
-                <div class="dropdown dropup">
-                    <button type="button" class="btn btn-outline-dark fw-bold" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions">&hellip;</button>
-                    <ul class="dropdown-menu">
-                        <li><button type="button" class="dropdown-item disabled" id="applicant-detail-resume-download" aria-disabled="true">Download resume</button></li>
-                    </ul>
-                </div>
             </div>
+        </div>
         </div>
     </div>
 
@@ -787,7 +814,7 @@
             const frame = document.getElementById('applicant-detail-resume-frame');
             const empty = document.getElementById('applicant-detail-resume-empty');
             if (applicationId) {
-                frame.src = '/api/v1/admin/applications/' + encodeURIComponent(applicationId) + '/resume#toolbar=0&navpanes=0&view=FitH';
+                frame.src = '/api/v1/admin/applications/' + encodeURIComponent(applicationId) + '/resume#toolbar=0&navpanes=0&view=Fit';
                 frame.hidden = false;
                 empty.hidden = true;
             } else {
@@ -944,10 +971,27 @@
         const detailBackdropEl = document.getElementById('applicantDetailBackdrop');
 
         let applicantDetailCurrentId = null;
+        const appTabs = document.querySelectorAll('#applicantDetailModal [data-tab]');
+        function showTab(name) {
+            appTabs.forEach(function (b) {
+                const on = b.getAttribute('data-tab') === name;
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                if (on) document.getElementById('applicantDetailModal').style.setProperty('--app-edge', getComputedStyle(b).backgroundColor);
+            });
+            document.querySelectorAll('#applicantDetailModal [data-pane]').forEach(function (el) {
+                el.hidden = el.getAttribute('data-pane') !== name;
+            });
+            if (name === 'answers') document.getElementById('applicant-detail-assess').open = true;
+            document.querySelector('#applicantDetailModal .detail-body').scrollTop = 0;
+        }
+        appTabs.forEach(function (b) {
+            b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); });
+        });
         function openApplicantDetail(applicationId) {
             applicantDetailCurrentId = applicationId;
             document.getElementById('applicant-detail-assess').open = false;
             
+            showTab('resume');
             detailModalEl.classList.add('is-open');
             detailModalEl.setAttribute('aria-hidden', 'false');
             detailBackdropEl.classList.add('is-open');

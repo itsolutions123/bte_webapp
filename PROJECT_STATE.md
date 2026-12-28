@@ -3463,3 +3463,15 @@ Next: decide whether the preview replaces the live /admin/home; View all does no
 - Not separately confirmed: untick, locked candidate, blocked drag, Manager and Recruiter logins, phone and tablet.
 - Not built: stage file attachments, candidate history table, required failed reason, checklist item editing screen.
 - Backup to delete later, with confirmation: ~/bte_backups/pre-047-20261228.dump (holds applicant data).
+
+## 2026-12-28: Bookmark tags in the candidate and applicant drawers
+- Work mode: feature change, frontend only.
+- Candidates drawer (5b007e4): tags Overview, Checklist, Notes, Activity; name, record tags, alerts and Move back stay on every tag.
+- Applicants drawer: tags Resume (default), Overview, Answers; Download resume moved beside Full view and the three-dot menu removed; resume shows the whole first page; Failed pill moved beside the name.
+- No endpoint, schema or security change. API_CONTRACT.md, SCHEMA.md and SECURITY.md unchanged.
+- Confirmed by the user: candidates drawer checks, applicant Resume tag and Failed pill.
+- Not separately confirmed: applicant Overview and Answers tags, Download resume, non-failed applicant header, phone and tablet, Manager and Recruiter logins.
+- Mockup: https://claude.ai/artifact/XydG6FyAnFW5zvgyS1cy9u
+- Decided, NOT built: remove Fail from the applicant drawer (footer: Move to pool, Move to Candidate); fail from the pool with notes and attachments. Fail stays until the pool can do it.
+- Proposed, not confirmed: the note is required when failing, attachments optional (PDF, JPG, PNG, 5 MB).
+- Requirements is to be separate from the stage checklist, as its own drawer tag. Not built.
