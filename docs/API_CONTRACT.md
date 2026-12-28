@@ -1294,3 +1294,15 @@ Schema: SCHEMA.md, migration 047. Base path `/api/v1/admin/candidates/{candidate
 - `PATCH /api/v1/admin/candidates/{candidate_id}`: moving to a later stage with unticked active items in the current stage returns 409 `{"detail": "stage checklist is not finished"}`.
 - Errors: 404 unknown candidate, item or file; 409 `{"detail": "candidate is locked"}` for tick or file changes; 413 file too large; 415 wrong file type; 422 bad input.
 - Call site: the candidate panel in `app/templates/admin_candidates.html`. Checklist and stage notes BUILT and confirmed by the user 2026-12-28; stage files planned.
+
+## Candidate offer (CONTRACTED 2026-12-28, user; NOT implemented; migration 048 applied)
+Roles for both: SUPERADMIN, MANAGER, RECRUITER (all recruiters "for now", user 2026-12-28). Signed out 401. Unknown candidate 404, malformed id 422. `Cache-Control: no-store`.
+
+### `GET /api/v1/admin/candidates/{candidate_id}/offer`
+- 200: `{ "position_title", "basic_salary", "other_compensations", "work_arrangement", "start_date", "status", "remarks", "updated_by_name", "updated_at" }`.
+- With nothing saved: `position_title` is the job title, `status` is `NOT_SENT`, the rest null.
+
+### `PUT /api/v1/admin/candidates/{candidate_id}/offer`
+- JSON with the first seven fields above; replaces the whole offer. Text is trimmed, blank saved as null. Limits and allowed values as in SCHEMA.md `candidate_offers` (422).
+- 200: same shape as GET. A locked candidate returns 409.
+- `SENT` is a label only: nothing is sent to the candidate, and no stage changes.

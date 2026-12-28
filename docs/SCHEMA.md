@@ -380,3 +380,13 @@ One shared checklist per stage for all positions (DECIDED 2026-12-28, user). Sta
 - Moving to a later stage needs every active item of the current stage ticked.
 - A locked candidate accepts no tick or file changes.
 - Stage files: PDF, JPG or PNG, 5 MB maximum, signed-in users only.
+
+## candidate_offers (migration 048; CONTRACTED 2026-12-28, user; APPLIED 2026-12-28)
+- `application_id` UUID PRIMARY KEY, references `applications(id)` ON DELETE CASCADE (one offer per application; kept when a candidate is moved back).
+- `position_title` VARCHAR(150), `basic_salary` VARCHAR(100), `other_compensations` VARCHAR(1000), `remarks` VARCHAR(2000): all nullable text.
+- `work_arrangement` VARCHAR(10) nullable, CHECK in (`ONSITE`, `HYBRID`, `REMOTE`).
+- `start_date` DATE nullable.
+- `status` VARCHAR(10) NOT NULL DEFAULT `NOT_SENT`, CHECK in (`NOT_SENT`, `SENT`, `ACCEPTED`, `DECLINED`).
+- `updated_by_user_id` UUID nullable, references `users(id)` ON DELETE SET NULL.
+- `updated_at` TIMESTAMPTZ NOT NULL DEFAULT now().
+- No extra index: rows are read by primary key only.
