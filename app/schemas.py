@@ -944,3 +944,21 @@ class CandidateOfferUpdate(BaseModel):
 class CandidateOfferItem(CandidateOfferUpdate):
     updated_by_name: Optional[str] = None
     updated_at: Optional[datetime] = None
+
+
+class CandidateOfferChange(BaseModel):
+    field: str
+    old: Optional[str] = None
+    new: Optional[str] = None
+
+
+class CandidateOfferHistoryEntry(BaseModel):
+    id: UUID4
+    actor_name: Optional[str] = None
+    created_at: datetime
+    changes: List[CandidateOfferChange]
+
+
+class CandidateOfferHistoryResponse(BaseModel):
+    data: List[CandidateOfferHistoryEntry]
+    total: int

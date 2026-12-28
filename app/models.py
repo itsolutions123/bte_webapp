@@ -436,3 +436,15 @@ class CandidateOffer(Base):
     remarks = Column(String(2000), nullable=True)
     updated_by_user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=utc_now, server_default=func.now())
+
+
+class CandidateOfferHistory(Base):
+    # docs/SCHEMA.md "candidate_offer_history" (migration 049).
+    __tablename__ = "candidate_offer_history"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid())
+    application_id = Column(UUID(as_uuid=True), ForeignKey("applications.id", ondelete="CASCADE"), nullable=False)
+    actor_user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    changes = Column(JSONB, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utc_now, server_default=func.now())
+
+    __table_args__ = (Index("ix_candidate_offer_history_application", application_id, created_at.desc()),)

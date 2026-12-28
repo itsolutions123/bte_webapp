@@ -1307,7 +1307,7 @@ Roles for both: SUPERADMIN, MANAGER, RECRUITER (all recruiters "for now", user 2
 - 200: same shape as GET. A locked candidate returns 409.
 - `SENT` is a label only: nothing is sent to the candidate, and no stage changes.
 
-## Candidate offer history (CONTRACTED 2026-12-28, user; NOT implemented; migration 049 applied)
+## Candidate offer history (CONTRACTED 2026-12-28, user; backend IMPLEMENTED 2026-12-28, screen pending; migration 049 applied)
 ### `GET /api/v1/admin/candidates/{candidate_id}/offer/history?page=1`
 - Roles, 401, 404, 422 and `Cache-Control: no-store` as for the offer. A locked candidate can be read.
 - 200: `{ "data": [ { "id", "actor_name", "created_at", "changes": [ { "field", "old", "new" } ] } ], "total" }`, newest first, 20 per page.

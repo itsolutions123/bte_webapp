@@ -2339,13 +2339,55 @@ async def save_candidate_offer(candidate_id: uuid.UUID, body: CandidateOfferUpda
         raise HTTPException(status_code=409, detail="candidate is locked")
     offer = await db.get(CandidateOffer, candidate.application_id)
     if offer is None:
+        title = (await db.execute(
+            select(Job.title).join(Application, Application.job_id == Job.id).where(Application.id == candidate.application_id)
+        )).scalar_one_or_none()
+        before = dict.fromkeys(_OFFER_FIELDS)
+        before.update(position_title=title[:150] if title else None, status="NOT_SENT")
         offer = CandidateOffer(application_id=candidate.application_id)
         db.add(offer)
+    else:
+        before = {f: getattr(offer, f) for f in _OFFER_FIELDS}
+    changes = []
     for field in _OFFER_FIELDS:
         value = getattr(body, field)
-        setattr(offer, field, None if value == "" else value)
+        value = None if value == "" else value
+        setattr(offer, field, value)
+        was = None if before[field] == "" else before[field]
+        if was != value:
+            changes.append({"field": field, "old": _offer_json(was), "new": _offer_json(value)})
+    if changes:
+        db.add(CandidateOfferHistory(application_id=candidate.application_id, actor_user_id=current_user.id, changes=changes))
     offer.updated_by_user_id = current_user.id
     offer.updated_at = datetime.now(timezone.utc)
     item = await _offer_item(db, offer)
     await db.commit()
     return item
+
+
+from app.models import CandidateOfferHistory
+from app.schemas import CandidateOfferHistoryEntry, CandidateOfferHistoryResponse
+
+
+def _offer_json(value):
+    return value.isoformat() if isinstance(value, date) else value
+
+
+@router.get("/candidates/{candidate_id}/offer/history", response_model=CandidateOfferHistoryResponse)
+async def list_candidate_offer_history(candidate_id: uuid.UUID, response: Response, page: int = Query(1, ge=1), db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    candidate = await db.get(Candidate, candidate_id)
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="candidate not found")
+    where = CandidateOfferHistory.application_id == candidate.application_id
+    total = (await db.execute(select(func.count()).select_from(CandidateOfferHistory).where(where))).scalar_one()
+    rows = (await db.execute(
+        select(CandidateOfferHistory).where(where)
+        .order_by(CandidateOfferHistory.created_at.desc(), CandidateOfferHistory.id)
+        .offset((page - 1) * 20).limit(20)
+    )).scalars().all()
+    names = await _user_names(db, [r.actor_user_id for r in rows])
+    return CandidateOfferHistoryResponse(
+        data=[CandidateOfferHistoryEntry(id=r.id, actor_name=names.get(r.actor_user_id), created_at=to_app_tz(r.created_at), changes=r.changes) for r in rows],
+        total=total,
+    )
