@@ -459,7 +459,7 @@
                 <div class="applicants-card">
                     <div class="applicants-toolbar">
                         <div><input type="date" id="applicants-from" aria-label="From date"><input type="date" id="applicants-to" aria-label="To date"></div>
-                        <input type="search" class="form-control applicants-search" style="flex: 0 1 260px; margin-left: auto;" placeholder="Search applicants or positions" disabled aria-label="Search applicants">
+                        <input type="search" class="form-control applicants-search" style="flex: 0 1 260px; margin-left: auto;" placeholder="Search applicants or positions" id="applicants-search" maxlength="100" autocomplete="off" aria-label="Search applicants">
                     </div>
                     <div class="applicant-list-head" aria-hidden="true">
                         <span class="alh-avatar"></span>
@@ -665,6 +665,19 @@
         const applicantsFrom = document.getElementById('applicants-from');
         const applicantsTo = document.getElementById('applicants-to');
         rangePicker(applicantsFrom, applicantsTo);
+        const applicantsSearch = document.getElementById('applicants-search');
+        let applicantsSearchTimer = null;
+        let applicantsTerm = '';
+        applicantsSearch.addEventListener('input', function () {
+            clearTimeout(applicantsSearchTimer);
+            applicantsSearchTimer = setTimeout(function () {
+                const term = applicantsSearch.value.trim();
+                if (term === applicantsTerm) return;
+                applicantsTerm = term;
+                applicantsPage = 1;
+                loadApplicants();
+            }, 300);
+        });
         document.querySelector('.applicants-toolbar .rp-panel').style.cssText = 'left:0;right:auto';
         [applicantsFrom, applicantsTo].forEach(function (input) {
             input.addEventListener('change', function () { applicantsPage = 1; loadApplicants(); });
@@ -676,10 +689,10 @@
             box.innerHTML = '<span style="display:flex;width:72px;height:72px;border-radius:50%;align-items:center;justify-content:center;background:rgba(201,162,39,.14);color:#8a6a00"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 11-5.7"/><circle cx="17" cy="17" r="3"/><path d="m19.5 19.5 2 2"/></svg></span>';
             const title = document.createElement('div');
             title.className = 'fw-bold fs-5 mt-2';
-            title.textContent = filtered ? 'No applicants in this date range' : 'No applicants yet';
+            title.textContent = applicantsTerm ? 'No applicants match your search' : filtered ? 'No applicants in this date range' : 'No applicants yet';
             const hint = document.createElement('div');
             hint.className = 'text-muted small';
-            hint.textContent = filtered ? 'Try a different range, or show everyone.' : 'New applications will appear here.';
+            hint.textContent = applicantsTerm ? 'Try another name or position, or show everyone.' : filtered ? 'Try a different range, or show everyone.' : 'New applications will appear here.';
             box.append(title, hint);
             if (filtered) {
                 const btn = document.createElement('button');
@@ -688,7 +701,12 @@
                 btn.textContent = 'Show all applicants';
                 btn.addEventListener('click', function (e) {
                     e.stopPropagation();
+                    clearTimeout(applicantsSearchTimer);
+                    applicantsSearch.value = '';
+                    applicantsTerm = '';
+                    applicantsPage = 1;
                     document.querySelector('.applicants-toolbar .rp-panel .rp-row:last-child button').click();
+                    loadApplicants();
                 });
                 box.appendChild(btn);
             }
@@ -713,14 +731,14 @@
             prev.disabled = true;
             next.disabled = true;
             try {
-                const res = await fetch('/api/v1/admin/applications?page=' + applicantsPage + '&limit=' + APPLICANTS_PAGE_SIZE + (applicantsFrom.value ? '&date_from=' + applicantsFrom.value : '') + (applicantsTo.value ? '&date_to=' + applicantsTo.value : ''));
+                const res = await fetch('/api/v1/admin/applications?page=' + applicantsPage + '&limit=' + APPLICANTS_PAGE_SIZE + (applicantsFrom.value ? '&date_from=' + applicantsFrom.value : '') + (applicantsTo.value ? '&date_to=' + applicantsTo.value : '') + (applicantsTerm ? '&search=' + encodeURIComponent(applicantsTerm) : ''));
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const body = await res.json();
                 if (seq !== applicantsSeq) return;
                 const totalPages = Math.max(1, Math.ceil(body.total / APPLICANTS_PAGE_SIZE));
                 tbody.textContent = '';
                 if (body.data.length === 0) {
-                    tbody.appendChild(applicantsEmptyState(applicantsFrom.value || applicantsTo.value));
+                    tbody.appendChild(applicantsEmptyState(applicantsTerm || applicantsFrom.value || applicantsTo.value));
                 }
                 document.querySelector('.applicant-list-head').style.display = body.data.length ? '' : 'none';
                 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -793,6 +811,7 @@
                 prev.disabled = applicantsPage <= 1;
                 next.disabled = applicantsPage >= totalPages;
             } catch (err) {
+                if (seq !== applicantsSeq) return;
                 console.error('Applicants load failed:', err);
                 tbody.textContent = '';
                 tbody.appendChild(applicantsMessageRow('Could not load applicants.'));
