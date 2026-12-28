@@ -436,6 +436,7 @@
         .cand-tabs button:focus-visible { outline: 3px solid var(--accent-gold); outline-offset: -3px; }
         [data-tab="overview"] { background: #f2d16b; }
         [data-tab="checklist"] { background: #a9d3b0; }
+        [data-tab="offer"] { background: #f3c3a8; }
         [data-tab="notes"] { background: #aecbeb; }
         [data-tab="activity"] { background: #d3c1e8; }
         .cand-page { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg-card); border-top: 6px solid var(--cand-edge, #f2d16b); border-radius: 0.875rem 0 0 0; overflow: hidden; }
@@ -453,6 +454,7 @@
         .cand-ov th, .cand-ov td { border: 1px solid #d9d5c8; padding: .35rem .75rem; vertical-align: middle; overflow-wrap: anywhere; }
         .cand-ov th { width: 36%; background: #f7f5ee; font-weight: 500; color: #4b4a45; }
         .cand-ov td { font-weight: 700; }
+        @media (max-width: 480px) { .cand-tabs { padding: 0 .5rem; gap: .2rem; } .cand-tabs button { min-width: 0; padding: 0; font-size: .72rem; } }
     </style>
 </head>
 <body>
@@ -486,6 +488,7 @@
         <div class="cand-tabs" role="group" aria-label="Candidate sections">
             <button type="button" data-tab="overview" aria-pressed="true">Overview</button>
             <button type="button" data-tab="checklist" aria-pressed="false">Checklist</button>
+            <button type="button" data-tab="offer" aria-pressed="false">Offer</button>
             <button type="button" data-tab="notes" aria-pressed="false">Notes</button>
             <button type="button" data-tab="activity" aria-pressed="false">Activity</button>
         </div>
@@ -549,6 +552,26 @@
                     <tr><th>Score</th><td><span id="cand-d-score">&mdash;</span></td></tr>
                     <tr><th>Moved to candidates</th><td><span id="cand-d-moved">&mdash;</span></td></tr>
                 </table>
+            </div>
+            <div class="cand-details cand-ov" data-pane="offer">
+                <div class="cand-notice" id="cand-offer-locked" hidden>This candidate is locked. The offer is read-only.</div>
+                <fieldset id="cand-offer-lock" disabled>
+                <h6>Offer details</h6>
+                <table>
+                    <tr><th>Position title</th><td><input type="text" class="form-control form-control-sm" id="cand-offer-position_title" maxlength="150" placeholder="Position title" aria-label="Position title"></td></tr>
+                    <tr><th>Basic salary</th><td><input type="text" class="form-control form-control-sm" id="cand-offer-basic_salary" maxlength="100" placeholder="Amount" aria-label="Basic salary"></td></tr>
+                    <tr><th>Other compensations</th><td><input type="text" class="form-control form-control-sm" id="cand-offer-other_compensations" maxlength="1000" placeholder="Allowances or benefits" aria-label="Other compensations"></td></tr>
+                    <tr><th>Work arrangement</th><td><select class="form-select form-select-sm" id="cand-offer-work_arrangement" aria-label="Work arrangement"><option value="">Not set</option><option value="ONSITE">Onsite</option><option value="HYBRID">Hybrid</option><option value="REMOTE">Remote</option></select></td></tr>
+                    <tr><th>Start date</th><td><input type="date" class="form-control form-control-sm" id="cand-offer-start_date" aria-label="Start date"></td></tr>
+                </table>
+                <h6>Offer status</h6>
+                <table>
+                    <tr><th>Status</th><td><select class="form-select form-select-sm" id="cand-offer-status" aria-label="Status"><option value="NOT_SENT">Not sent</option><option value="SENT">Sent</option><option value="ACCEPTED">Accepted</option><option value="DECLINED">Declined</option></select></td></tr>
+                    <tr><th>Remarks</th><td><textarea class="form-control form-control-sm" id="cand-offer-remarks" rows="3" maxlength="2000" aria-label="Remarks"></textarea></td></tr>
+                </table>
+                <button type="button" class="btn btn-dark fw-bold w-100 mt-3" id="cand-offer-save">Save offer</button>
+                </fieldset>
+                <div class="small fw-bold mt-2" id="cand-offer-msg" role="status"></div>
             </div>
             <div class="cand-card" data-pane="notes">
                 <div class="detail-fields-title">Notes</div>
@@ -793,6 +816,65 @@
                     box.textContent = 'Could not load the checklist';
                 });
         }
+        var offerFields = ['position_title', 'basic_salary', 'other_compensations', 'work_arrangement', 'start_date', 'status', 'remarks'];
+        var offerToken = 0, offerLoaded = false, offerBusy = false, offerRefused = false;
+        function offerEl(name) { return document.getElementById('cand-offer-' + name); }
+        function offerUrl(id) { return '/api/v1/admin/candidates/' + encodeURIComponent(id) + '/offer'; }
+        function renderOfferState() {
+            var locked = offerRefused || (!!current && !!current.locked_at);
+            offerEl('lock').disabled = !offerLoaded || offerBusy || locked;
+            offerEl('locked').hidden = !locked;
+        }
+        function fillOffer(offer) {
+            offerFields.forEach(function (f) { offerEl(f).value = offer[f] || (f === 'status' ? 'NOT_SENT' : ''); });
+        }
+        function loadOffer(id) {
+            var token = ++offerToken;
+            offerLoaded = false; offerBusy = false; offerRefused = false;
+            fillOffer({});
+            offerEl('msg').textContent = 'Loading...';
+            renderOfferState();
+            fetch(offerUrl(id), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+                .then(function (offer) {
+                    if (token !== offerToken) return;
+                    fillOffer(offer);
+                    offerLoaded = true;
+                    offerEl('msg').textContent = '';
+                    renderOfferState();
+                })
+                .catch(function (err) {
+                    if (token !== offerToken) return;
+                    offerEl('msg').textContent = 'Could not load the offer (' + err.message + '). Close and reopen the candidate to try again.';
+                });
+        }
+        offerEl('save').addEventListener('click', function () {
+            if (!current || !offerLoaded || offerBusy) return;
+            var token = offerToken, body = {};
+            offerFields.forEach(function (f) { body[f] = offerEl(f).value.trim() || null; });
+            offerBusy = true;
+            offerEl('msg').textContent = 'Saving...';
+            renderOfferState();
+            fetch(offerUrl(current.id), { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body) })
+                .then(function (r) {
+                    if (r.status === 409 && token === offerToken) offerRefused = true;
+                    if (!r.ok) throw new Error(r.status === 409 ? 'candidate is locked' : r.status === 422 ? 'check the values entered' : 'HTTP ' + r.status);
+                    return r.json();
+                })
+                .then(function (offer) {
+                    if (token !== offerToken) return;
+                    offerBusy = false;
+                    fillOffer(offer);
+                    offerEl('msg').textContent = 'Offer saved';
+                    renderOfferState();
+                })
+                .catch(function (err) {
+                    if (token !== offerToken) return;
+                    offerBusy = false;
+                    offerEl('msg').textContent = 'Could not save the offer: ' + err.message;
+                    renderOfferState();
+                });
+        });
         var tabButtons = document.querySelectorAll('#cand-panel [data-tab]');
         function showTab(name) {
             tabButtons.forEach(function (b) {
@@ -830,6 +912,7 @@
             loadNotes(found.id, 1);
             loadDetails(found);
             loadEvents(found.id);
+            loadOffer(found.id);
             loadAssignees();
         }
         function closePanel() {
@@ -923,6 +1006,7 @@
         function renderLock() {
             renderChecklist();
             var locked = !!current && !!current.locked_at;
+            renderOfferState();
             var canUnlock = myRole === 'SUPERADMIN' || myRole === 'MANAGER';
             var info = document.getElementById('cand-lock-info');
             lockBtn.textContent = locked ? (canUnlock ? 'Unlock' : 'Locked') : 'Lock';
