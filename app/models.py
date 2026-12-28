@@ -395,3 +395,25 @@ class HiringSetting(Base):
     stalled_days = Column(Integer, nullable=False, default=7)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=utc_now)
     updated_by_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
+
+
+class CandidateChecklistItem(Base):
+    # docs/SCHEMA.md "candidate_checklist_items" (migration 047).
+    __tablename__ = "candidate_checklist_items"
+    id = Column(UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid())
+    stage = Column(String, nullable=False)
+    label = Column(String(120), nullable=False)
+    position = Column(Integer, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+
+
+class CandidateChecklistTick(Base):
+    # docs/SCHEMA.md "candidate_checklist_ticks" (migration 047).
+    __tablename__ = "candidate_checklist_ticks"
+    application_id = Column(UUID(as_uuid=True), ForeignKey("applications.id", ondelete="CASCADE"), primary_key=True)
+    item_id = Column(UUID(as_uuid=True), ForeignKey("candidate_checklist_items.id", ondelete="RESTRICT"), primary_key=True)
+    ticked_by_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    ticked_at = Column(DateTime(timezone=True), nullable=False, default=utc_now, server_default=func.now())

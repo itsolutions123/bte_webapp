@@ -903,3 +903,22 @@ class HiringPositionsResponse(BaseModel):
 
 class QuestionReorderRequest(BaseModel):
     ordered_ids: list[UUID]
+
+
+# docs/API_CONTRACT.md, Candidate stage checklist.
+import uuid as _uuid
+from datetime import datetime as _datetime
+from typing import List as _List, Optional as _Optional
+
+
+class CandidateChecklistEntry(BaseModel):
+    item_id: _uuid.UUID
+    label: str
+    ticked: bool
+    ticked_by_name: _Optional[str] = None
+    ticked_at: _Optional[_datetime] = None
+
+
+class CandidateChecklistResponse(BaseModel):
+    data: _List[CandidateChecklistEntry]
+    total: int

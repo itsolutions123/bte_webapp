@@ -2176,3 +2176,77 @@ async def get_days_to_hire(response: Response, db: AsyncSession = Depends(get_db
     hires = sum(row[0::2])
     response.headers["Cache-Control"] = "no-store"
     return DaysToHireResponse(average_days=average(sum(v or 0 for v in row[1::2]), hires), hires=hires, months=months)
+
+
+# docs/API_CONTRACT.md, Candidate stage checklist.
+from app.models import CandidateChecklistItem, CandidateChecklistTick
+from app.schemas import CandidateChecklistEntry, CandidateChecklistResponse
+
+
+@router.get("/candidates/{candidate_id}/checklist", response_model=CandidateChecklistResponse)
+async def list_candidate_checklist(
+    candidate_id: uuid.UUID,
+    stage: str = Query(...),
+    page: int = Query(1, ge=1),
+    limit: int = Query(50, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if stage not in CANDIDATE_STAGE_VALUES:
+        raise HTTPException(status_code=422, detail="stage must be one of: " + ", ".join(CANDIDATE_STAGE_VALUES))
+    candidate = await db.get(Candidate, candidate_id)
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="candidate not found")
+    match = (CandidateChecklistItem.stage == stage) & CandidateChecklistItem.is_active.is_(True)
+    total = (await db.execute(select(func.count()).select_from(CandidateChecklistItem).where(match))).scalar_one()
+    rows = (await db.execute(
+        select(CandidateChecklistItem, CandidateChecklistTick)
+        .outerjoin(CandidateChecklistTick,
+                   (CandidateChecklistTick.item_id == CandidateChecklistItem.id)
+                   & (CandidateChecklistTick.application_id == candidate.application_id))
+        .where(match)
+        .order_by(CandidateChecklistItem.position, CandidateChecklistItem.id)
+        .offset((page - 1) * limit)
+        .limit(limit)
+    )).all()
+    names = await _user_names(db, [t.ticked_by_id for _, t in rows if t])
+    data = [
+        CandidateChecklistEntry(item_id=i.id, label=i.label, ticked=t is not None,
+                                ticked_by_name=names.get(t.ticked_by_id) if t else None,
+                                ticked_at=to_app_tz(t.ticked_at) if t else None)
+        for i, t in rows
+    ]
+    return CandidateChecklistResponse(data=data, total=total)
+
+
+async def _set_tick(db, candidate_id, item_id, user, tick):
+    candidate = await db.get(Candidate, candidate_id, with_for_update=True)
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="candidate not found")
+    if candidate.locked_at is not None:
+        raise HTTPException(status_code=409, detail="candidate is locked")
+    item = await db.get(CandidateChecklistItem, item_id)
+    if item is None or not item.is_active:
+        raise HTTPException(status_code=404, detail="checklist item not found")
+    existing = await db.get(CandidateChecklistTick, (candidate.application_id, item_id))
+    if (existing is not None) != tick:
+        if tick:
+            db.add(CandidateChecklistTick(application_id=candidate.application_id, item_id=item_id,
+                                          ticked_by_id=user.id))
+        else:
+            await db.delete(existing)
+        db.add(CandidateEvent(application_id=candidate.application_id, actor_id=user.id,
+                              event_type="checklist_ticked" if tick else "checklist_unticked",
+                              note_body=item.label))
+        await db.commit()
+    return Response(status_code=204)
+
+
+@router.put("/candidates/{candidate_id}/checklist/{item_id}", status_code=204)
+async def tick_checklist_item(candidate_id: uuid.UUID, item_id: uuid.UUID, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return await _set_tick(db, candidate_id, item_id, current_user, True)
+
+
+@router.delete("/candidates/{candidate_id}/checklist/{item_id}", status_code=204)
+async def untick_checklist_item(candidate_id: uuid.UUID, item_id: uuid.UUID, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return await _set_tick(db, candidate_id, item_id, current_user, False)
