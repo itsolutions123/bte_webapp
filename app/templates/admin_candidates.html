@@ -457,6 +457,23 @@
         .cand-ov .ov-fold summary { margin-top: .75rem; padding: .3rem .75rem; background: #17140d; color: #f2d16b; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
         @media (max-width: 480px) { .cand-tabs { padding: 0 .5rem; gap: .2rem; } .cand-tabs button { min-width: 0; padding: 0; font-size: .72rem; } }
     </style>
+<style>
+.cand-pipe { background: #fff; border: 1px solid #e8e6df; border-radius: .875rem; padding: 1rem; }
+.cand-pipe .cand-board { grid-auto-columns: minmax(180px, 1fr); gap: .65rem; align-items: stretch; padding-bottom: .25rem; }
+.cand-pipe .cand-col { min-height: 17rem; overflow: hidden; border-radius: .75rem; }
+.cand-pipe .cand-col-head { background: #fbf7ea; border-bottom: 0; padding: .7rem .75rem; min-height: 3rem; }
+.cand-pipe .cand-col:first-child .cand-col-head { background: #faefcf; }
+.cand-pipe .cand-col-title { font-size: .78rem; }
+.cand-pipe .cand-col-count { background: rgba(0, 0, 0, .06); border-radius: 999px; min-width: 1.5rem; text-align: center; font-size: .72rem; }
+.cand-pipe .cand-col-body { padding: .5rem; }
+.cand-pipe .cand-card { background: #fff; padding: .65rem; margin-bottom: 0; }
+.cand-pipe .cand-card-bottom { margin-top: .4rem; }
+.cand-pipe .cand-assignee { background: #f5f4ef; border-radius: 999px; padding: .15rem .6rem; font-size: .72rem; }
+.cand-pipe .cand-empty { padding-top: 2rem; }
+.cand-pipe .cand-empty::before { content: ""; display: block; width: 2.25rem; height: 2.25rem; margin: 0 auto .6rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a9a94' stroke-width='1.5'%3E%3Cpath d='M6 2h8l5 5v15H6zM14 2v5h5M9 13h7M9 17h7'/%3E%3C/svg%3E") center / contain no-repeat; }
+#cand-search { padding-left: 2.75rem; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat 1rem center / 1.1rem; }
+#candidates-count { display: none; }
+</style>
 </head>
 <body>
     {% set active_page = 'candidates' %}
@@ -476,7 +493,10 @@
                     <input type="search" class="form-control applicants-search" id="cand-search" placeholder="Search by name, position or brand" maxlength="100" autocomplete="off" aria-label="Search candidates">
                 </div>
                 <div class="cand-notice" id="cand-notice" role="status" hidden></div>
+                <section class="cand-pipe">
+                <div class="fw-bold mb-3">Hiring Pipeline</div>
                 <div class="cand-board" id="cand-board" aria-label="Candidates by hiring stage"></div>
+                </section>
                 <div class="applicants-footer">
                     <span class="applicants-count" id="candidates-count"></span>
                 </div>
