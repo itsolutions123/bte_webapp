@@ -418,3 +418,21 @@ class CandidateChecklistTick(Base):
     item_id = Column(UUID(as_uuid=True), ForeignKey("candidate_checklist_items.id", ondelete="RESTRICT"), primary_key=True)
     ticked_by_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     ticked_at = Column(DateTime(timezone=True), nullable=False, default=utc_now, server_default=func.now())
+
+
+from sqlalchemy import Date
+
+
+class CandidateOffer(Base):
+    # docs/SCHEMA.md "candidate_offers" (migration 048). One offer per application.
+    __tablename__ = "candidate_offers"
+    application_id = Column(UUID(as_uuid=True), ForeignKey("applications.id", ondelete="CASCADE"), primary_key=True)
+    position_title = Column(String(150), nullable=True)
+    basic_salary = Column(String(100), nullable=True)
+    other_compensations = Column(String(1000), nullable=True)
+    work_arrangement = Column(String(10), nullable=True)
+    start_date = Column(Date, nullable=True)
+    status = Column(String(10), nullable=False, default="NOT_SENT", server_default="NOT_SENT")
+    remarks = Column(String(2000), nullable=True)
+    updated_by_user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=utc_now, server_default=func.now())

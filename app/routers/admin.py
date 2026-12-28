@@ -2296,3 +2296,56 @@ async def tick_checklist_item(candidate_id: uuid.UUID, item_id: uuid.UUID, db: A
 @router.delete("/candidates/{candidate_id}/checklist/{item_id}", status_code=204)
 async def untick_checklist_item(candidate_id: uuid.UUID, item_id: uuid.UUID, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
     return await _set_tick(db, candidate_id, item_id, current_user, False)
+
+
+# Candidate offer (docs/API_CONTRACT.md, "Candidate offer").
+from app.models import CandidateOffer
+from app.schemas import CandidateOfferItem, CandidateOfferUpdate
+
+_OFFER_FIELDS = ("position_title", "basic_salary", "other_compensations", "work_arrangement", "start_date", "status", "remarks")
+
+
+async def _offer_item(db, offer):
+    names = await _user_names(db, [offer.updated_by_user_id])
+    return CandidateOfferItem(
+        **{f: getattr(offer, f) for f in _OFFER_FIELDS},
+        updated_by_name=names.get(offer.updated_by_user_id),
+        updated_at=to_app_tz(offer.updated_at),
+    )
+
+
+@router.get("/candidates/{candidate_id}/offer", response_model=CandidateOfferItem)
+async def get_candidate_offer(candidate_id: uuid.UUID, response: Response, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    candidate = await db.get(Candidate, candidate_id)
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="candidate not found")
+    offer = await db.get(CandidateOffer, candidate.application_id)
+    if offer is not None:
+        return await _offer_item(db, offer)
+    title = (await db.execute(
+        select(Job.title).join(Application, Application.job_id == Job.id).where(Application.id == candidate.application_id)
+    )).scalar_one_or_none()
+    return CandidateOfferItem(position_title=title[:150] if title else None, status="NOT_SENT")
+
+
+@router.put("/candidates/{candidate_id}/offer", response_model=CandidateOfferItem)
+async def save_candidate_offer(candidate_id: uuid.UUID, body: CandidateOfferUpdate, response: Response, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    candidate = (await db.execute(select(Candidate).where(Candidate.id == candidate_id).with_for_update())).scalar_one_or_none()
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="candidate not found")
+    if candidate.locked_at is not None:
+        raise HTTPException(status_code=409, detail="candidate is locked")
+    offer = await db.get(CandidateOffer, candidate.application_id)
+    if offer is None:
+        offer = CandidateOffer(application_id=candidate.application_id)
+        db.add(offer)
+    for field in _OFFER_FIELDS:
+        value = getattr(body, field)
+        setattr(offer, field, None if value == "" else value)
+    offer.updated_by_user_id = current_user.id
+    offer.updated_at = datetime.now(timezone.utc)
+    item = await _offer_item(db, offer)
+    await db.commit()
+    return item

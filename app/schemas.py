@@ -925,3 +925,22 @@ class CandidateChecklistEntry(BaseModel):
 class CandidateChecklistResponse(BaseModel):
     data: _List[CandidateChecklistEntry]
     total: int
+
+
+from datetime import date
+from typing import Literal
+
+
+class CandidateOfferUpdate(BaseModel):
+    position_title: Optional[constr(strip_whitespace=True, max_length=150)] = None
+    basic_salary: Optional[constr(strip_whitespace=True, max_length=100)] = None
+    other_compensations: Optional[constr(strip_whitespace=True, max_length=1000)] = None
+    work_arrangement: Optional[Literal["ONSITE", "HYBRID", "REMOTE"]] = None
+    start_date: Optional[date] = None
+    status: Literal["NOT_SENT", "SENT", "ACCEPTED", "DECLINED"]
+    remarks: Optional[constr(strip_whitespace=True, max_length=2000)] = None
+
+
+class CandidateOfferItem(CandidateOfferUpdate):
+    updated_by_name: Optional[str] = None
+    updated_at: Optional[datetime] = None
