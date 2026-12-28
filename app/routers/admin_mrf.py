@@ -250,6 +250,11 @@ async def list_mrf_requests(
                 MrfUser.last_name.ilike(pattern, escape="\\"),
                 func.concat(MrfUser.first_name, " ", MrfUser.last_name).ilike(pattern, escape="\\"),
                 MrfForm.name.ilike(pattern, escape="\\"),
+                MrfRequest.id.in_(
+                    select(MrfRequestAnswer.request_id)
+                    .join(MrfFormQuestion, MrfFormQuestion.id == MrfRequestAnswer.question_id)
+                    .where(MrfFormQuestion.is_position.is_(True), MrfRequestAnswer.answer.ilike(pattern, escape="\\"))
+                ),
             )
         )
 
