@@ -3445,3 +3445,14 @@ Next: decide whether the preview replaces the live /admin/home; View all does no
 - No backend, endpoint or schema change. API_CONTRACT.md updated. SCHEMA.md and SECURITY.md unchanged.
 - Confirmed working by the user. Not tested: phone and tablet, Manager and Recruiter, load failures, over 10 openings.
 - Cleanup left: unused CSS in admin_home_preview.html (stats, units, ring, job row, stalled days).
+
+## 2026-12-28 Hiring overview redesign is now /admin/home
+- Work mode: feature change. /admin/home serves admin_home_preview.html; /admin/home?classic=1 serves the old admin.html.
+- Needs you today: New applicants as the main action, plus MRFs waiting and Candidates.
+- Hiring pipeline: Applicants, Candidates, Hired. Calendar filters the pipeline and Pass and fail.
+- Pass and fail: passed = candidate count, failed = failed count, pass rate = passed / (passed + failed).
+- Open positions: expandable list (position, recruiter, days open, filled); View job and MRF opens the existing modal.
+- Days to hire removed from the page; its route remains.
+- Job search and live status tally exist only on ?classic=1.
+- No endpoint or schema change. API_CONTRACT.md updated. SCHEMA.md and SECURITY.md unchanged.
+- User confirmed. Not recorded as tested: phone and tablet, Manager and Recruiter, load failures.
