@@ -1330,6 +1330,23 @@ async def update_candidate_stage(
         if assignee_ok is None:
             raise HTTPException(status_code=422, detail="assigned_to_id must be an active user")
 
+    # Moving forward needs every active item of the current stage ticked. Checked before any write.
+    if "stage" in sent and candidate.stage != body.stage:
+        order = list(CANDIDATE_STAGE_VALUES)
+        if order.index(body.stage) > order.index(candidate.stage):
+            unfinished = await db.scalar(
+                select(CandidateChecklistItem.id)
+                .outerjoin(CandidateChecklistTick,
+                           (CandidateChecklistTick.item_id == CandidateChecklistItem.id)
+                           & (CandidateChecklistTick.application_id == candidate.application_id))
+                .where(CandidateChecklistItem.stage == candidate.stage,
+                       CandidateChecklistItem.is_active.is_(True),
+                       CandidateChecklistTick.item_id.is_(None))
+                .limit(1)
+            )
+            if unfinished is not None:
+                raise HTTPException(status_code=409, detail="stage checklist is not finished")
+
     # A field equal to the stored value changes nothing. Only a real stage change touches stage_changed_at; an
     # assignee-only change leaves it alone. Only moving into or out of onboarded changes applications.status. One commit.
     changed = False

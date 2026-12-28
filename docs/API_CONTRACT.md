@@ -1277,7 +1277,7 @@ IMPLEMENTED 2026-12-26, user; confirmed in the browser by the user. Replaces the
 - `GET /api/v1/mrf/requests/{request_id}` (portal): each answer also includes `section`, same values, so the requestor's drawer can group answers like the HR view. Auth and errors are unchanged. Other portal responses are unchanged.
 - Auth, roles and other errors are unchanged.
 
-### Candidate stage checklist, files and notes (2026-12-28: checklist GET, PUT and DELETE IMPLEMENTED, GET verified live; files, stage notes and the move block NOT built)
+### Candidate stage checklist, files and notes (2026-12-28: checklist GET, PUT and DELETE IMPLEMENTED, GET verified live; move block IMPLEMENTED and confirmed by the user; files and stage notes NOT built)
 Schema: SCHEMA.md, migration 047. Base path `/api/v1/admin/candidates/{candidate_id}`. Sign-in and roles are the same as the other candidate endpoints. `stage` is one of the `candidates.stage` values.
 
 - `GET .../checklist?stage=&page=1&limit=50` (limit max 100): `{ "data": [ { "item_id": "uuid", "label": "string", "ticked": false, "ticked_by_name": "string|null", "ticked_at": "datetime|null" } ], "total": 0 }`, ordered by `position`, active items only.
