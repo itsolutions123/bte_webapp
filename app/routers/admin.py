@@ -1218,7 +1218,7 @@ async def list_candidate_notes(
     ).scalars().all()
     authors = await _user_names(db, [n.created_by_id for n in notes])
     data = [
-        CandidateNoteItem(id=n.id, body=n.body, author_name=authors.get(n.created_by_id),
+        CandidateNoteItem(id=n.id, body=n.body, stage=n.stage, author_name=authors.get(n.created_by_id),
                           created_at=to_app_tz(n.created_at),
                           edited_at=to_app_tz(n.edited_at) if n.edited_at else None,
                           can_edit=n.created_by_id == current_user.id or current_user.role == ROLE_SUPERADMIN)
@@ -1232,9 +1232,11 @@ async def add_candidate_note(candidate_id: uuid.UUID, body: CandidateNoteCreate,
     candidate = await db.get(Candidate, candidate_id)
     if candidate is None:
         raise HTTPException(status_code=404, detail="candidate not found")
-    note = CandidateNote(id=uuid.uuid4(), application_id=candidate.application_id, body=body.body,
+    if body.stage is not None and body.stage not in CANDIDATE_STAGE_VALUES:
+        raise HTTPException(status_code=422, detail="unknown stage")
+    note = CandidateNote(id=uuid.uuid4(), application_id=candidate.application_id, body=body.body, stage=body.stage,
                          created_by_id=current_user.id, created_at=datetime.now(timezone.utc))
-    item = CandidateNoteItem(id=note.id, body=note.body, author_name=_user_display_name(current_user),
+    item = CandidateNoteItem(id=note.id, body=note.body, stage=note.stage, author_name=_user_display_name(current_user),
                              created_at=to_app_tz(note.created_at), can_edit=True)
     db.add(note)
     await db.commit()
@@ -1267,7 +1269,7 @@ async def edit_candidate_note(candidate_id: uuid.UUID, note_id: uuid.UUID, body:
         note.body = body.body
         note.edited_at = datetime.now(timezone.utc)
     authors = await _user_names(db, [note.created_by_id])
-    item = CandidateNoteItem(id=note.id, body=note.body, author_name=authors.get(note.created_by_id),
+    item = CandidateNoteItem(id=note.id, body=note.body, stage=note.stage, author_name=authors.get(note.created_by_id),
                              created_at=to_app_tz(note.created_at),
                              edited_at=to_app_tz(note.edited_at) if note.edited_at else None,
                              can_edit=True)

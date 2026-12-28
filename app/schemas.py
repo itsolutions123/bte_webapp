@@ -133,6 +133,7 @@ class CandidateNoteItem(BaseModel):
     created_at: datetime
     edited_at: Optional[datetime] = None
     can_edit: bool = False
+    stage: Optional[str] = None
 
 
 class CandidateNoteListResponse(BaseModel):
@@ -142,6 +143,7 @@ class CandidateNoteListResponse(BaseModel):
 
 class CandidateNoteCreate(BaseModel):
     body: constr(strip_whitespace=True, min_length=1, max_length=2000)
+    stage: Optional[str] = None
 
 
 class AdminCandidateListItem(BaseModel):

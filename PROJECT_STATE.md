@@ -3456,3 +3456,10 @@ Next: decide whether the preview replaces the live /admin/home; View all does no
 - Job search and live status tally exist only on ?classic=1.
 - No endpoint or schema change. API_CONTRACT.md updated. SCHEMA.md and SECURITY.md unchanged.
 - User confirmed. Not recorded as tested: phone and tablet, Manager and Recruiter, load failures.
+
+## 2026-12-28: Candidates stage checklist
+- Done: removed inactive Filters buttons (Applicants, Candidates); migration 047 APPLIED; checklist list, tick and untick endpoints; checklist in the candidate drawer; forward stage moves blocked until the current stage is ticked; clearer drawer alert; notes labelled by stage.
+- Decided: one shared checklist per stage for all positions.
+- Not separately confirmed: untick, locked candidate, blocked drag, Manager and Recruiter logins, phone and tablet.
+- Not built: stage file attachments, candidate history table, required failed reason, checklist item editing screen.
+- Backup to delete later, with confirmation: ~/bte_backups/pre-047-20261228.dump (holds applicant data).

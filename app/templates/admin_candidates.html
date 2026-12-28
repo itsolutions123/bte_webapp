@@ -524,7 +524,7 @@
             </div>
             <div class="cand-card">
                 <div class="detail-fields-title">Notes</div>
-                <textarea class="form-control mb-2" id="cand-note-input" rows="3" maxlength="2000" placeholder="Write a note" aria-label="New note"></textarea>
+                <textarea class="form-control mb-2" id="cand-note-input" rows="3" maxlength="2000" placeholder="Write a note for this stage (optional)" aria-label="New note"></textarea>
                 <button type="button" class="btn btn-dark fw-bold mb-2" id="cand-note-save">Save note</button>
                 <div id="cand-notes"></div>
                 <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="cand-note-more" hidden>Show more</button>
@@ -1043,7 +1043,7 @@
         }
         function noteRow(id, n) {
             var row = el('div', 'cand-note', '');
-            row.appendChild(el('div', 'small text-muted', (n.author_name || 'Unknown user') + ' \u00b7 ' + formatWhen(n.created_at) + (n.edited_at ? ' \u00b7 edited ' + formatWhen(n.edited_at) : '')));
+            row.appendChild(el('div', 'small text-muted', (n.stage ? stageTitle(n.stage) + ' \u00b7 ' : '') + (n.author_name || 'Unknown user') + ' \u00b7 ' + formatWhen(n.created_at) + (n.edited_at ? ' \u00b7 edited ' + formatWhen(n.edited_at) : '')));
             var view = el('div', '', '');
             view.appendChild(el('div', 'cand-note-body', n.body));
             row.appendChild(view);
@@ -1103,7 +1103,7 @@
             noteBusy = true;
             noteSave.disabled = true;
             showPanelMsg('');
-            fetch(notesUrl(id), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ body: text }) })
+            fetch(notesUrl(id), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ body: text, stage: current.stage }) })
                 .then(function (r) {
                     if (!r.ok) throw new Error('HTTP ' + r.status);
                     noteBusy = false;
