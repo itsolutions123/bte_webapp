@@ -1295,7 +1295,7 @@ Schema: SCHEMA.md, migration 047. Base path `/api/v1/admin/candidates/{candidate
 - Errors: 404 unknown candidate, item or file; 409 `{"detail": "candidate is locked"}` for tick or file changes; 413 file too large; 415 wrong file type; 422 bad input.
 - Call site: the candidate panel in `app/templates/admin_candidates.html`. Checklist and stage notes BUILT and confirmed by the user 2026-12-28; stage files planned.
 
-## Candidate offer (CONTRACTED 2026-12-28, user; NOT implemented; migration 048 applied)
+## Candidate offer (CONTRACTED 2026-12-28, user; IMPLEMENTED 2026-12-28; migration 048 applied)
 Roles for both: SUPERADMIN, MANAGER, RECRUITER (all recruiters "for now", user 2026-12-28). Signed out 401. Unknown candidate 404, malformed id 422. `Cache-Control: no-store`.
 
 ### `GET /api/v1/admin/candidates/{candidate_id}/offer`
@@ -1306,3 +1306,11 @@ Roles for both: SUPERADMIN, MANAGER, RECRUITER (all recruiters "for now", user 2
 - JSON with the first seven fields above; replaces the whole offer. Text is trimmed, blank saved as null. Limits and allowed values as in SCHEMA.md `candidate_offers` (422).
 - 200: same shape as GET. A locked candidate returns 409.
 - `SENT` is a label only: nothing is sent to the candidate, and no stage changes.
+
+## Candidate offer history (CONTRACTED 2026-12-28, user; NOT implemented; migration 049 applied)
+### `GET /api/v1/admin/candidates/{candidate_id}/offer/history?page=1`
+- Roles, 401, 404, 422 and `Cache-Control: no-store` as for the offer. A locked candidate can be read.
+- 200: `{ "data": [ { "id", "actor_name", "created_at", "changes": [ { "field", "old", "new" } ] } ], "total" }`, newest first, 20 per page.
+- `field` is one of the seven offer fields; `old` and `new` are the stored values or null.
+- `PUT .../offer` adds one entry in the same transaction, listing only changed fields. A save with no changes adds none. The first save is compared with the unsaved defaults.
+- Saves made before this feature have no entry.

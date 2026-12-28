@@ -390,3 +390,11 @@ One shared checklist per stage for all positions (DECIDED 2026-12-28, user). Sta
 - `updated_by_user_id` UUID nullable, references `users(id)` ON DELETE SET NULL.
 - `updated_at` TIMESTAMPTZ NOT NULL DEFAULT now().
 - No extra index: rows are read by primary key only.
+
+## candidate_offer_history (migration 049; CONTRACTED 2026-12-28, user; APPLIED 2026-12-28)
+- `id` UUID PRIMARY KEY DEFAULT gen_random_uuid().
+- `application_id` UUID NOT NULL, references `applications(id)` ON DELETE CASCADE.
+- `actor_user_id` UUID nullable, references `users(id)` ON DELETE SET NULL.
+- `changes` JSONB NOT NULL: list of `{field, old, new}`.
+- `created_at` TIMESTAMPTZ NOT NULL DEFAULT now().
+- Index on (`application_id`, `created_at` DESC).
