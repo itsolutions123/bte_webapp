@@ -3488,3 +3488,12 @@ Next: decide whether the preview replaces the live /admin/home; View all does no
 - Not confirmed: phone and tablet checks for the portal requests page and both sidebars.
 - Still open: /admin/home keeps its own copy of the picker (admin_home_preview.html).
 - Next: Candidates Pooling section (mockup not explicitly approved), then the Pool and Fail flow. Pooled applicants stay in the Applicants list until then.
+
+## 2026-12-28: Bookmark tags in the job posting drawer
+- Work mode: feature change, frontend only (app/templates/admin_brand_detail.html).
+- Tags Overview, Description, Requirements; listing status moved under the title.
+- Editors fill the drawer; Application form dropdown full width in edit mode; normal mouse pointer over text fields and editors.
+- No endpoint, schema or security change.
+- Mockup (approved): https://claude.ai/artifact/ErwMupKskvqmQnajbBJ9T1
+- Confirmed by the user: editor height, form dropdown and pointer.
+- Not separately confirmed: Save keeping a change, published and archived jobs, phone and tablet.

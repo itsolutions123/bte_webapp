@@ -349,10 +349,37 @@
         .jd-btn-gold:hover { background: rgba(201,162,39,.22); border-color: #C9A227; }
         .jd-chip { background: #FAF3E0; color: #7A5F0A; }
         .jd-input:focus { border-color: #C9A227; box-shadow: 0 0 0 3px rgba(201,162,39,.18); }
+        #jobDetailModal.offcanvas { background: transparent; box-shadow: none; }
+        .jd-tabs { display: flex; align-items: flex-end; gap: .35rem; flex: 0 0 4rem; padding: 0 1.75rem; }
+        .jd-tabs button { flex: 1 1 0; max-width: 11rem; height: 2.5rem; border: 0; border-radius: .65rem .65rem 0 0; font-weight: 800; font-size: .85rem; color: #141414; box-shadow: inset 0 -6px 8px -6px rgba(0,0,0,.25); transition: height .3s cubic-bezier(.3,1.4,.5,1); }
+        .jd-tabs button:hover { height: 2.95rem; }
+        .jd-tabs button[aria-pressed="true"] { height: 3.5rem; box-shadow: none; }
+        .jd-tabs button:focus-visible { outline: 3px solid #C9A227; outline-offset: -3px; }
+        [data-jtab="overview"] { background: #f2d16b; }
+        [data-jtab="description"] { background: #a9d3b0; }
+        [data-jtab="requirements"] { background: #aecbeb; }
+        .jd-page { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff; border-top: 6px solid var(--jd-edge, #f2d16b); border-radius: .875rem 0 0 0; overflow: hidden; }
+        #jobDetailModal .jd-head { box-shadow: none; }
+        #jobDetailModal .jd-status { margin: .5rem 0 0; }
+        #jobDetailModal .jd-body { min-height: 0; }
+        @media (prefers-reduced-motion: reduce) { .jd-tabs button { transition: none; } }
+        #jobDetailModal input.form-control, #jobDetailModal .ql-editor, #jobDetailModal .ql-editor * { cursor: default; }
+        #jobDetailModal .jd-body { display: flex; flex-direction: column; }
+        #jobDetailModal [data-jpane="description"]:not([hidden]), #jobDetailModal [data-jpane="requirements"]:not([hidden]) { display: flex; flex-direction: column; flex: 1 0 20rem; }
+        #jobDetailModal [data-jpane] > [data-jd-edit]:not(.d-none):has(.ql-container) { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+        #jobDetailModal [data-jpane] .ql-container { flex: 1 1 0; min-height: 0; }
+        #jobDetailModal [data-jpane] .ql-editor { height: 100%; max-height: none; }
+        #jobDetailModal .jd-val select.jd-input:not(:disabled) { width: 100%; padding: .45rem .75rem; font-size: .95rem; }
         @media (prefers-reduced-motion: reduce) { .bp-row { transition: none; } }
     </style>
     <div class="offcanvas offcanvas-end" tabindex="-1" id="jobDetailModal" aria-labelledby="jobDetailModalLabel">
         <!-- SHELL (section 8): status timeline and More are placeholders; everything else keeps its existing wiring -->
+        <div class="jd-tabs" role="group" aria-label="Job sections">
+            <button type="button" data-jtab="overview" aria-pressed="true">Overview</button>
+            <button type="button" data-jtab="description" aria-pressed="false">Description</button>
+            <button type="button" data-jtab="requirements" aria-pressed="false">Requirements</button>
+        </div>
+        <div class="jd-page">
         <div class="jd-head">
             <div class="d-flex align-items-start justify-content-between gap-3">
                 <div>
@@ -360,6 +387,7 @@
                         <h5 class="jd-title m-0" id="jobDetailModalLabel">Job Title</h5>
                         <span class="jd-chip d-none" id="job-detail-archived-badge">Archived</span>
                     </div>
+                    <div class="bp-status jd-status" id="job-detail-status"><span class="bp-status-dot"></span><span id="job-detail-status-label">&mdash;</span></div>
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-shrink-0">
                     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
@@ -367,9 +395,7 @@
             </div>
         </div>
         <div class="offcanvas-body jd-body">
-            <div class="jd-label">Listing status</div>
-            <div class="bp-status jd-status" id="job-detail-status"><span class="bp-status-dot"></span><span id="job-detail-status-label">&mdash;</span></div>
-            <hr class="jd-hr">
+            <div data-jpane="overview">
             <div class="jd-label">Details</div>
             <div class="jd-row">
                 <div class="jd-key">Title</div>
@@ -432,13 +458,17 @@
                     <div class="text-danger small mt-1 d-none" id="job-detail-form-error" role="alert"></div>
                 </div>
             </div>
-            <hr class="jd-hr">
+            </div>
+            <div data-jpane="description" hidden>
             <div class="jd-label">Description</div>
             <div class="jd-pod" id="job-detail-description" data-jd-view>Description</div>
             <div class="d-none" data-jd-edit><div id="job-edit-description"></div></div>
-            <div class="jd-label mt-4">Requirements</div>
+            </div>
+            <div data-jpane="requirements" hidden>
+            <div class="jd-label">Requirements</div>
             <div class="jd-pod" id="job-detail-requirements" data-jd-view>Requirements</div>
             <div class="d-none" data-jd-edit><div id="job-edit-requirements"></div></div>
+            </div>
         </div>
         <div class="jd-foot">
             <div class="text-danger small d-none w-100" id="job-edit-error"></div>
@@ -458,9 +488,27 @@
                 <button type="button" class="jd-btn jd-btn-dark px-4" id="job-detail-save-btn" disabled>Save</button>
             </div>
         </div>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            const drawer = document.getElementById('jobDetailModal');
+            const tabs = drawer.querySelectorAll('[data-jtab]');
+            function show(name) {
+                tabs.forEach(function (t) {
+                    const on = t.dataset.jtab === name;
+                    t.setAttribute('aria-pressed', on);
+                    if (on) drawer.querySelector('.jd-page').style.setProperty('--jd-edge', getComputedStyle(t).backgroundColor);
+                });
+                drawer.querySelectorAll('[data-jpane]').forEach(function (el) { el.hidden = el.dataset.jpane !== name; });
+                drawer.querySelector('.jd-body').scrollTop = 0;
+            }
+            tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.jtab); }); });
+            drawer.addEventListener('show.bs.offcanvas', function () { show('overview'); });
+        })();
+    </script>
     <div class="modal fade" id="archiveJobModal" tabindex="-1" aria-labelledby="archiveJobModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-sm">
             <div class="modal-content" style="border-radius: 12px;">
