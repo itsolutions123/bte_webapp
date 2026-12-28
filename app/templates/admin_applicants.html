@@ -670,6 +670,31 @@
             input.addEventListener('change', function () { applicantsPage = 1; loadApplicants(); });
         });
 
+        function applicantsEmptyState(filtered) {
+            const box = document.createElement('div');
+            box.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:.5rem;text-align:center;padding:3.5rem 1.5rem;background:var(--bg-card);border:1px dashed var(--border-light);border-radius:1rem';
+            box.innerHTML = '<span style="display:flex;width:72px;height:72px;border-radius:50%;align-items:center;justify-content:center;background:rgba(201,162,39,.14);color:#8a6a00"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 11-5.7"/><circle cx="17" cy="17" r="3"/><path d="m19.5 19.5 2 2"/></svg></span>';
+            const title = document.createElement('div');
+            title.className = 'fw-bold fs-5 mt-2';
+            title.textContent = filtered ? 'No applicants in this date range' : 'No applicants yet';
+            const hint = document.createElement('div');
+            hint.className = 'text-muted small';
+            hint.textContent = filtered ? 'Try a different range, or show everyone.' : 'New applications will appear here.';
+            box.append(title, hint);
+            if (filtered) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-dark btn-sm fw-bold mt-2 px-3';
+                btn.textContent = 'Show all applicants';
+                btn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    document.querySelector('.applicants-toolbar .rp-panel .rp-row:last-child button').click();
+                });
+                box.appendChild(btn);
+            }
+            return box;
+        }
+
         function applicantsMessageRow(text) {
             const div = document.createElement('div');
             div.className = 'text-muted p-3';
@@ -695,8 +720,9 @@
                 const totalPages = Math.max(1, Math.ceil(body.total / APPLICANTS_PAGE_SIZE));
                 tbody.textContent = '';
                 if (body.data.length === 0) {
-                    tbody.appendChild(applicantsMessageRow(applicantsFrom.value || applicantsTo.value ? 'No applicants in this date range' : 'No applicants yet'));
+                    tbody.appendChild(applicantsEmptyState(applicantsFrom.value || applicantsTo.value));
                 }
+                document.querySelector('.applicant-list-head').style.display = body.data.length ? '' : 'none';
                 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
                 const initialsOf = function (name) {
                     const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
