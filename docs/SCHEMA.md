@@ -341,3 +341,42 @@ The same migration adds an index on `candidates(stage_changed_at)`.
 
 - section String NOT NULL default 'OTHER', CHECK in: SUMMARY, REASON, COMPENSATION, JOB, REMARKS, OTHER.
 - Says where the answer appears on the exported MRF form. It is read live, so it also applies to requests already submitted.
+
+## Candidate stage checklist (migration 047, PROPOSED 2026-12-28, NOT APPLIED)
+
+One shared checklist per stage for all positions (DECIDED 2026-12-28, user). Stage values are the same as `candidates.stage`.
+
+### candidate_checklist_items
+- `id` UUID primary key
+- `stage` String NOT NULL, CHECK in the `candidates.stage` values
+- `label` VARCHAR(120) NOT NULL, not blank
+- `position` INTEGER NOT NULL, order within the stage
+- `is_active` BOOLEAN NOT NULL default true (hide items, do not delete them)
+
+### candidate_checklist_ticks
+- `application_id` FK applications, cascade delete
+- `item_id` FK candidate_checklist_items, restrict delete
+- `ticked_by_id` FK users, nullable, set null
+- `ticked_at` TIMESTAMPTZ NOT NULL default now()
+- Primary key (`application_id`, `item_id`). Unticking deletes the row.
+
+### candidate_stage_files
+- `id` UUID primary key
+- `application_id` FK applications, cascade delete
+- `stage` String NOT NULL, same CHECK
+- `file_path` String NOT NULL, under RESUME_STORAGE_PATH/stage-files, server-generated name
+- `original_name` VARCHAR(255) NOT NULL
+- `uploaded_by_id` FK users, nullable, set null
+- `uploaded_at` TIMESTAMPTZ NOT NULL default now()
+- Index on (`application_id`, `stage`)
+
+### candidate_notes
+- Add `stage` String NULL, same CHECK. NULL = a general note.
+
+### candidate_events
+- New `event_type` values: `checklist_ticked`, `checklist_unticked`, `file_added`, `file_removed`.
+
+### Rules (enforced by the server)
+- Moving to a later stage needs every active item of the current stage ticked.
+- A locked candidate accepts no tick or file changes.
+- Stage files: PDF, JPG or PNG, 5 MB maximum, signed-in users only.
