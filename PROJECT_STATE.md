@@ -3475,3 +3475,16 @@ Next: decide whether the preview replaces the live /admin/home; View all does no
 - Decided, NOT built: remove Fail from the applicant drawer (footer: Move to pool, Move to Candidate); fail from the pool with notes and attachments. Fail stays until the pool can do it.
 - Proposed, not confirmed: the note is required when failing, attachments optional (PDF, JPG, PNG, 5 MB).
 - Requirements is to be separate from the stage checklist, as its own drawer tag. Not built.
+
+## 2026-12-28: Applicants date filter, search and shared date picker
+- Work mode: feature wiring and UI changes.
+- Shared range picker app/static/range-picker.js: MRF admin, MRF portal requests, Recruiters custom range, Applicants.
+- MRF portal and admin sidebars: brand pinned on desktop; admin sidebar scrollbar hidden.
+- Applicants: business unit under the brand (d227ae9); date range filter replaces status tabs (400c490); empty state with Show all (29b9ee8).
+- Applicants search: backend filter (648cf25) and search box wired (d9f0569).
+- API_CONTRACT.md updated. No schema change; latest migration 047.
+- Search verified live: two name fragments returned total 1 each, a literal % returned 0. Search box check reported by the user, cases not itemised.
+- Not tested: search 422 above 100 characters.
+- Not confirmed: phone and tablet checks for the portal requests page and both sidebars.
+- Still open: /admin/home keeps its own copy of the picker (admin_home_preview.html).
+- Next: Candidates Pooling section (mockup not explicitly approved), then the Pool and Fail flow. Pooled applicants stay in the Applicants list until then.
