@@ -323,3 +323,6 @@ button, input, select, textarea { font-family: inherit; }
 .mrf-pager div { display: flex; align-items: center; gap: 12px; }
 .mrf-pager button { min-height: 44px; padding: 0 16px; border: 1px solid #d9d3c3; border-radius: 8px; background: #fff; color: #1c1a14; font: inherit; font-weight: 700; cursor: pointer; }
 .mrf-pager button:disabled { opacity: 0.4; cursor: default; }
+
+/* Desktop: sidebar stays on screen, only the content scrolls */
+@media (min-width: 901px) { .mrf-side { position: sticky; top: 0; align-self: start; box-sizing: border-box; height: 100vh; min-height: 0; overflow-y: auto; } }
