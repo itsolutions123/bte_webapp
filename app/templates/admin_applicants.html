@@ -455,11 +455,11 @@
                     </div>
                 </div>
 
-                <div class="applicants-tabs" id="applicants-tabs"></div>
 
                 <div class="applicants-card">
                     <div class="applicants-toolbar">
-                        <input type="search" class="form-control applicants-search" placeholder="Search applicants or positions" disabled aria-label="Search applicants">
+                        <div><input type="date" id="applicants-from" aria-label="From date"><input type="date" id="applicants-to" aria-label="To date"></div>
+                        <input type="search" class="form-control applicants-search" style="flex: 0 1 260px; margin-left: auto;" placeholder="Search applicants or positions" disabled aria-label="Search applicants">
                     </div>
                     <div class="applicant-list-head" aria-hidden="true">
                         <span class="alh-avatar"></span>
@@ -655,38 +655,20 @@
     {% include '_form_builder.html' %}
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/range-picker.js"></script>
     <script src="/static/admin-sidebar.js"></script>
     <script>
         // Applicants list: GET /api/v1/admin/applications (docs/API_CONTRACT.md). Cells use textContent only.
         const APPLICANTS_PAGE_SIZE = 50;
         let applicantsPage = 1;
-        let applicantsStatus = '';
-        let applicantsCounts = null;
-        // E3: tab keys and labels must match APPLICATION_STATUS_VALUES in app/routers/admin.py ('' means All, counted under ALL).
-        const APPLICANT_TABS = [['', 'All'], ['NEW', 'New'], ['POOLING', 'Pooling'], ['HIRED', 'Hired'], ['FAILED', 'Failed']];
-        function renderApplicantTabs() {
-            const box = document.getElementById('applicants-tabs');
-            box.textContent = '';
-            APPLICANT_TABS.forEach(function (t) {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'applicants-tab' + (t[0] === applicantsStatus ? ' active' : '');
-                btn.setAttribute('aria-pressed', t[0] === applicantsStatus ? 'true' : 'false');
-                btn.appendChild(document.createTextNode(t[1]));
-                const n = document.createElement('span');
-                n.className = 'applicants-tab-count';
-                const key = t[0] || 'ALL';
-                n.textContent = (applicantsCounts && applicantsCounts[key] !== undefined) ? String(applicantsCounts[key]) : '';
-                btn.appendChild(n);
-                btn.addEventListener('click', function () {
-                    if (t[0] === applicantsStatus) return;
-                    applicantsStatus = t[0];
-                    applicantsPage = 1;
-                    loadApplicants();
-                });
-                box.appendChild(btn);
-            });
-        }
+        let applicantsSeq = 0;
+        const applicantsFrom = document.getElementById('applicants-from');
+        const applicantsTo = document.getElementById('applicants-to');
+        rangePicker(applicantsFrom, applicantsTo);
+        document.querySelector('.applicants-toolbar .rp-panel').style.cssText = 'left:0;right:auto';
+        [applicantsFrom, applicantsTo].forEach(function (input) {
+            input.addEventListener('change', function () { applicantsPage = 1; loadApplicants(); });
+        });
 
         function applicantsMessageRow(text) {
             const div = document.createElement('div');
@@ -701,20 +683,19 @@
             const next = document.getElementById('applicants-next');
             const label = document.getElementById('applicants-page-label');
             tbody.textContent = '';
-            renderApplicantTabs();
+            const seq = ++applicantsSeq;
             tbody.appendChild(applicantsMessageRow('Loading...'));
             prev.disabled = true;
             next.disabled = true;
             try {
-                const res = await fetch('/api/v1/admin/applications?page=' + applicantsPage + '&limit=' + APPLICANTS_PAGE_SIZE + (applicantsStatus ? '&status=' + applicantsStatus : ''));
+                const res = await fetch('/api/v1/admin/applications?page=' + applicantsPage + '&limit=' + APPLICANTS_PAGE_SIZE + (applicantsFrom.value ? '&date_from=' + applicantsFrom.value : '') + (applicantsTo.value ? '&date_to=' + applicantsTo.value : ''));
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const body = await res.json();
-                applicantsCounts = body.status_counts || null;
-                renderApplicantTabs();
+                if (seq !== applicantsSeq) return;
                 const totalPages = Math.max(1, Math.ceil(body.total / APPLICANTS_PAGE_SIZE));
                 tbody.textContent = '';
                 if (body.data.length === 0) {
-                    tbody.appendChild(applicantsMessageRow(applicantsStatus ? 'No applicants with this status' : 'No applicants yet'));
+                    tbody.appendChild(applicantsMessageRow(applicantsFrom.value || applicantsTo.value ? 'No applicants in this date range' : 'No applicants yet'));
                 }
                 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
                 const initialsOf = function (name) {
@@ -1070,8 +1051,6 @@
                 const res = await fetch('/api/v1/admin/applications?page=1&limit=1');
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const body = await res.json();
-                applicantsCounts = body.status_counts || applicantsCounts;
-                renderApplicantTabs();
             } catch (err) {
                 console.error('Tab counts refresh failed:', err);
             }

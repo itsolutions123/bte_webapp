@@ -614,8 +614,11 @@ async def list_applications(
     limit: int = Query(50, ge=1, le=100),
     form_id: Optional[str] = Query(None),
     status: Optional[str] = Query(None),
+    date_from: Optional[date] = Query(None),
+    date_to: Optional[date] = Query(None),
     db: AsyncSession = Depends(get_db),
 ):
+    _, _, start, end = _resolve_metrics_period(None, date_from, date_to)
     # docs/API_CONTRACT.md: page, limit, form_id and status (E3) are wired; job_id and search come later.
     form_uuid = None
     if form_id is not None:
@@ -652,6 +655,16 @@ async def list_applications(
     count_query = count_query.where(not_candidate)
     list_query = list_query.where(not_candidate)
     status_counts_query = status_counts_query.where(not_candidate)
+
+    period = []
+    if start is not None:
+        period.append(Application.created_at >= start)
+    if end is not None:
+        period.append(Application.created_at < end)
+    if period:
+        count_query = count_query.where(*period)
+        list_query = list_query.where(*period)
+        status_counts_query = status_counts_query.where(*period)
 
     total_result = await db.execute(count_query)
     total = total_result.scalar_one()
