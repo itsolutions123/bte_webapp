@@ -342,7 +342,7 @@ The same migration adds an index on `candidates(stage_changed_at)`.
 - section String NOT NULL default 'OTHER', CHECK in: SUMMARY, REASON, COMPENSATION, JOB, REMARKS, OTHER.
 - Says where the answer appears on the exported MRF form. It is read live, so it also applies to requests already submitted.
 
-## Candidate stage checklist (migration 047, PROPOSED 2026-12-28, NOT APPLIED)
+## Candidate stage checklist (migration 047, APPLIED 2026-12-28)
 
 One shared checklist per stage for all positions (DECIDED 2026-12-28, user). Stage values are the same as `candidates.stage`.
 
