@@ -3505,3 +3505,9 @@ Next: decide whether the preview replaces the live /admin/home; View all does no
 - Mockup (approved): https://claude.ai/artifact/FPxAU6C9gjLxKSY6qpEeGy
 - Checks confirmed by the user, cases not itemised.
 - Next: Offer tag between Checklist and Notes (editable offer management, in the mockup). Needs contract, schema and a migration; NOT built.
+
+## 2026-12-28: Offer management, Pooling table, Hiring Pipeline (commit aa416dd)
+- Candidate drawer: Offer tag (GET/PUT offer) with collapsible offer history. Migration 049 applied.
+- Candidates page: Pooling table opens the Applicants drawer in an overlay; board restyled as Hiring Pipeline.
+- Next: hide pooled people from Applicants; decide where failed people show; interview scorecard (mockup first).
+- Not tested: offer on a locked candidate, 404, 422, phone and tablet, card drag after the restyle.
