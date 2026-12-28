@@ -23,7 +23,8 @@
     };
     const iso = (y, m, d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
 
-    window.rangePicker = function (from, to) {
+    window.rangePicker = function (from, to, opts) {
+        const inline = !!(opts && opts.inline);
         const wrap = el('div', 'rp'), toggle = btn('rp-toggle'), panel = el('div', 'rp-panel');
         const head = el('div', 'rp-row'), days = el('div', 'rp-days'), foot = el('div', 'rp-row');
         const title = el('b'), prev = btn('', '‹', 'Previous month'), next = btn('', '›', 'Next month'), clear = btn('', 'Clear');
@@ -72,6 +73,7 @@
             if (to.value) show(false);
         }
         function show(open) {
+            if (inline) open = true;
             panel.hidden = !open;
             toggle.setAttribute('aria-expanded', String(open));
             if (open) draw();
@@ -89,6 +91,12 @@
         });
         document.addEventListener('click', e => { if (!e.composedPath().includes(wrap)) show(false); });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
+        if (inline) {
+            wrap.style.display = 'block';
+            toggle.style.display = 'none';
+            panel.style.cssText = 'position:static;box-shadow:none;width:250px;margin-bottom:8px';
+            panel.addEventListener('click', e => e.stopPropagation());
+        }
         show(false);
         label();
         return { refresh: label };
