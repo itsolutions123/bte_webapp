@@ -58,6 +58,7 @@ class AdminApplicationListItem(BaseModel):
     applicant_name: str
     job_title: str
     brand_name: str
+    business_unit_name: Optional[str] = None
     employee_classification: Optional[str] = None
     job_type: Optional[str] = None
     score: Optional[int]

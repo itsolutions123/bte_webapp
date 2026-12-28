@@ -746,7 +746,7 @@
                     addEl(who, 'div', 'applicant-card-job', 'Applied for ' + a.job_title);
                     const brandCell = addEl(card, 'span', 'applicant-cell applicant-cell-brand');
                     addEl(brandCell, 'div', '', a.brand_name || '\u2014');
-                    addEl(brandCell, 'div', 'applicant-cell-sub', a.employee_classification || '\u2014');
+                    addEl(brandCell, 'div', 'applicant-cell-sub', a.business_unit_name || '\u2014');
                     const dateCell = addEl(card, 'span', 'applicant-cell applicant-cell-date');
                     addEl(dateCell, 'div', '', applied);
                     addEl(dateCell, 'div', 'applicant-cell-sub', a.job_type || '\u2014');

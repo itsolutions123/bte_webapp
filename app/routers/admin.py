@@ -633,10 +633,11 @@ async def list_applications(
     count_query = select(func.count()).select_from(Application)
     status_counts_query = select(Application.status, func.count()).select_from(Application).group_by(Application.status)
     list_query = (
-        select(Application, Applicant.first_name, Applicant.last_name, Job.title, Brand.name, Job.employee_classification, Job.job_type)
+        select(Application, Applicant.first_name, Applicant.last_name, Job.title, Brand.name, Job.employee_classification, Job.job_type, BusinessUnit.name)
         .join(Applicant, Applicant.id == Application.applicant_id)
         .join(Job, Job.id == Application.job_id)
         .join(Brand, Brand.id == Job.brand_id)
+        .outerjoin(BusinessUnit, BusinessUnit.id == Brand.business_unit_id)
     )
     if form_uuid is not None:
         count_query = count_query.join(Job, Job.id == Application.job_id).where(Job.form_id == form_uuid)
@@ -671,6 +672,7 @@ async def list_applications(
             applicant_name=f"{first} {last}".strip(),
             job_title=title,
             brand_name=brand_name,
+            business_unit_name=unit_name,
             employee_classification=classification,
             job_type=job_type,
             score=scores.get(app_row.id),
@@ -678,7 +680,7 @@ async def list_applications(
             has_hard_fail_flag=bool(app_row.has_hard_fail_flag),
             created_at=to_app_tz(app_row.created_at),
         )
-        for app_row, first, last, title, brand_name, classification, job_type in rows
+        for app_row, first, last, title, brand_name, classification, job_type, unit_name in rows
     ]
     counts_rows = (await db.execute(status_counts_query)).all()
     status_counts = {s: 0 for s in APPLICATION_STATUS_VALUES}
