@@ -586,3 +586,12 @@ main .applicants-search:disabled { background-color: var(--bg-card); opacity: 1;
 
 /* Metrics: Recruiters placeholder, no route yet (shell). */
 .sb-soon { opacity: .55; cursor: default; pointer-events: none; }
+
+/* md and up: sidebar stays on screen, only the content scrolls */
+@media (min-width: 768px) { .sidebar { position: sticky; top: 0; align-self: flex-start; height: 100vh; min-height: 0; overflow-y: auto; } }
+.sidebar { scrollbar-width: none; }
+.sidebar::-webkit-scrollbar { display: none; }
+@media (min-width: 768px) {
+    .sidebar { padding-top: 0; }
+    .sidebar .sidebar-brand { position: sticky; top: 0; z-index: 2; flex-shrink: 0; margin: 0; padding: 1.25rem .5rem 1rem; background: inherit; }
+}
