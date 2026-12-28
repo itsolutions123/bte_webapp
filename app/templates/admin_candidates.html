@@ -481,6 +481,17 @@
                     <span class="applicants-count" id="candidates-count"></span>
                 </div>
 
+                <section class="mt-4 pool-box" id="aside-list">
+                    <div class="fw-bold p-3" id="pool-title">Pooling</div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead><tr><th>Applicant</th><th>Applied for</th><th>Brand</th><th>Applied on</th></tr></thead>
+                            <tbody id="aside-rows"></tbody>
+                        </table>
+                    </div>
+                    <div class="small fw-bold px-3 py-2" id="aside-msg" role="status"></div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary m-3" id="aside-more" hidden>Show more</button>
+                </section>
             </main>
         </div>
     </div>
@@ -1545,5 +1556,72 @@
     })();
     </script>
 
+<style>
+.pool-box { background: #fff; border: 1px solid #e8e6df; border-radius: .875rem; overflow: hidden; }
+.pool-box th { background: #faf3df; color: #6c757d; font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; padding: .75rem 1rem; }
+.pool-box td { padding: .75rem 1rem; }
+.pool-box tbody tr { cursor: pointer; }
+.pool-av { display: inline-flex; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: #f9f1dc; align-items: center; justify-content: center; font-weight: 800; margin-right: .75rem; }
+.pool-frame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 2000; color-scheme: light; }
+</style>
+<script>
+(function () {
+    var page = 1, token = 0, frame = null;
+    var rows = document.getElementById('aside-rows'), msg = document.getElementById('aside-msg'), more = document.getElementById('aside-more');
+    function cell(tr, text) { var td = document.createElement('td'); td.textContent = text || '-'; tr.appendChild(td); return td; }
+    function open(id) {
+        if (frame) return;
+        frame = document.createElement('iframe');
+        frame.className = 'pool-frame';
+        frame.title = 'Applicant details';
+        frame.src = '/admin/applicants?open=' + encodeURIComponent(id);
+        frame.addEventListener('load', function () { if (frame) frame.focus(); });
+        document.body.appendChild(frame);
+    }
+    window.addEventListener('message', function (e) {
+        if (!frame || e.origin !== location.origin || e.source !== frame.contentWindow) return;
+        if (e.data === 'applicant-moved') { location.reload(); return; }
+        if (e.data !== 'applicant-closed') return;
+        frame.remove();
+        frame = null;
+        load(1);
+    });
+    function addRow(item) {
+        var tr = document.createElement('tr');
+        tr.tabIndex = 0;
+        var name = cell(tr, item.applicant_name);
+        name.className = 'fw-bold';
+        var av = document.createElement('span');
+        av.className = 'pool-av';
+        av.textContent = (item.applicant_name || '?').split(/\s+/).map(function (w) { return w.charAt(0); }).slice(0, 2).join('').toUpperCase();
+        name.prepend(av);
+        cell(tr, item.job_title);
+        cell(tr, item.brand_name);
+        cell(tr, new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }));
+        tr.addEventListener('click', function () { open(item.id); });
+        tr.addEventListener('keydown', function (e) { if (e.key === 'Enter') open(item.id); });
+        rows.appendChild(tr);
+    }
+    function load(next) {
+        var mine = ++token;
+        more.hidden = true;
+        msg.textContent = 'Loading...';
+        fetch('/api/v1/admin/applications?status=POOLING&limit=20&page=' + next, { credentials: 'same-origin' })
+            .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+            .then(function (body) {
+                if (mine !== token) return;
+                if (next === 1) rows.textContent = '';
+                page = next;
+                body.data.forEach(addRow);
+                document.getElementById('pool-title').textContent = 'Pooling (' + body.total + ')';
+                msg.textContent = body.total ? '' : 'No pooled applicants';
+                more.hidden = !body.data.length || page * 20 >= body.total;
+            })
+            .catch(function (err) { if (mine === token) msg.textContent = 'Could not load the list (' + err.message + ')'; });
+    }
+    more.addEventListener('click', function () { load(page + 1); });
+    load(1);
+})();
+</script>
 </body>
 </html>

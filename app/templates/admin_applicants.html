@@ -1244,5 +1244,24 @@
             <iframe class="resume-viewer-frame" id="resumeViewerFrame" title="Applicant resume" src="about:blank"></iframe>
         </div>
     </div>
+<style>
+html.embed, html.embed body { background: transparent !important; }
+html.embed body > :not(.embed-keep) { display: none !important; }
+</style>
+<script>
+(function () {
+    var id = new URLSearchParams(location.search).get('open');
+    if (!id || window.parent === window) return;
+    var panel = document.getElementById('applicantDetailModal');
+    [panel, document.getElementById('applicantDetailBackdrop'), document.getElementById('resumeViewerBackdrop')].forEach(function (el) { el.classList.add('embed-keep'); });
+    document.documentElement.classList.add('embed');
+    openApplicantDetail(id);
+    new MutationObserver(function () {
+        if (panel.classList.contains('is-open')) return;
+        var moved = document.getElementById('applicant-detail-move-candidate').classList.contains('is-moved');
+        parent.postMessage(moved ? 'applicant-moved' : 'applicant-closed', location.origin);
+    }).observe(panel, { attributes: true, attributeFilter: ['class'] });
+})();
+</script>
 </body>
 </html>

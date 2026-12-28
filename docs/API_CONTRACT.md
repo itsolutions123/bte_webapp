@@ -1315,3 +1315,6 @@ Roles for both: SUPERADMIN, MANAGER, RECRUITER (all recruiters "for now", user 2
 - `PUT .../offer` adds one entry in the same transaction, listing only changed fields. A save with no changes adds none. The first save is compared with the unsaved defaults.
 - Saves made before this feature have no entry.
 - Call site: the Offer tab in `app/templates/admin_candidates.html` (offer GET and PUT, history GET). Signed-in save and history confirmed by the user 2026-12-28.
+
+## Pooling table (user, 2026-12-28)
+- `admin_candidates.html` calls GET `/api/v1/admin/applications?status=POOLING&limit=20&page=N`. A row opens `/admin/applicants?open={id}` in an overlay frame, which shows only the applicant drawer. No endpoint changes.
