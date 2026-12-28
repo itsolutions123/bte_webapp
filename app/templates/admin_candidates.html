@@ -454,6 +454,7 @@
         .cand-ov th, .cand-ov td { border: 1px solid #d9d5c8; padding: .35rem .75rem; vertical-align: middle; overflow-wrap: anywhere; }
         .cand-ov th { width: 36%; background: #f7f5ee; font-weight: 500; color: #4b4a45; }
         .cand-ov td { font-weight: 700; }
+        .cand-ov .ov-fold summary { margin-top: .75rem; padding: .3rem .75rem; background: #17140d; color: #f2d16b; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
         @media (max-width: 480px) { .cand-tabs { padding: 0 .5rem; gap: .2rem; } .cand-tabs button { min-width: 0; padding: 0; font-size: .72rem; } }
     </style>
 </head>
@@ -572,6 +573,11 @@
                 <button type="button" class="btn btn-dark fw-bold w-100 mt-3" id="cand-offer-save">Save offer</button>
                 </fieldset>
                 <div class="small fw-bold mt-2" id="cand-offer-msg" role="status"></div>
+                <details class="ov-fold">
+                <summary>Offer history</summary>
+                <div id="cand-offer-history" class="small"></div>
+                <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="cand-offer-history-more" hidden>Show more</button>
+                </details>
             </div>
             <div class="cand-card" data-pane="notes">
                 <div class="detail-fields-title">Notes</div>
@@ -833,6 +839,7 @@
             offerLoaded = false; offerBusy = false; offerRefused = false;
             fillOffer({});
             offerEl('msg').textContent = 'Loading...';
+            loadOfferHistory(id, 1);
             renderOfferState();
             fetch(offerUrl(id), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
                 .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -866,6 +873,7 @@
                     offerBusy = false;
                     fillOffer(offer);
                     offerEl('msg').textContent = 'Offer saved';
+                    loadOfferHistory(current.id, 1);
                     renderOfferState();
                 })
                 .catch(function (err) {
@@ -875,6 +883,55 @@
                     renderOfferState();
                 });
         });
+        var historyToken = 0, historyPage = 1, historySeen = {};
+        var historyLabels = { position_title: 'Position title', basic_salary: 'Basic salary', other_compensations: 'Other compensations', work_arrangement: 'Work arrangement', start_date: 'Start date', status: 'Status', remarks: 'Remarks' };
+        var historyValues = { ONSITE: 'Onsite', HYBRID: 'Hybrid', REMOTE: 'Remote', NOT_SENT: 'Not sent', SENT: 'Sent', ACCEPTED: 'Accepted', DECLINED: 'Declined' };
+        function historyText(field, value) {
+            if (value === null || value === '') return '\u2014';
+            if (field === 'status' || field === 'work_arrangement') return historyValues[value] || value;
+            if (field === 'start_date') return new Date(value + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+            return value;
+        }
+        function historyLine(box, className, text) {
+            var line = document.createElement('div');
+            line.className = className;
+            line.textContent = text;
+            box.appendChild(line);
+        }
+        function loadOfferHistory(id, page) {
+            var token = ++historyToken;
+            var box = offerEl('history'), more = offerEl('history-more');
+            if (page === 1) { box.textContent = 'Loading...'; more.hidden = true; }
+            more.disabled = true;
+            fetch(offerUrl(id) + '/history?page=' + page, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+                .then(function (body) {
+                    if (token !== historyToken) return;
+                    if (page === 1) { box.textContent = body.data.length ? '' : 'No changes recorded yet'; historySeen = {}; }
+                    body.data.forEach(function (entry) {
+                        if (historySeen[entry.id]) return;
+                        historySeen[entry.id] = true;
+                        var item = document.createElement('div');
+                        item.className = 'border-bottom py-2';
+                        item.style.overflowWrap = 'anywhere';
+                        historyLine(item, 'fw-bold', (entry.actor_name || 'Unknown user') + ' \u00b7 ' + formatWhen(entry.created_at));
+                        entry.changes.forEach(function (c) {
+                            historyLine(item, '', (historyLabels[c.field] || c.field) + ': ' + historyText(c.field, c.old) + ' \u2192 ' + historyText(c.field, c.new));
+                        });
+                        box.appendChild(item);
+                    });
+                    historyPage = page;
+                    more.disabled = false;
+                    more.hidden = !body.data.length || page * 20 >= body.total;
+                })
+                .catch(function (err) {
+                    if (token !== historyToken) return;
+                    more.disabled = false;
+                    if (page === 1) box.textContent = 'Could not load the offer history (' + err.message + ')';
+                    else showPanelMsg('Could not load more offer history: ' + err.message);
+                });
+        }
+        offerEl('history-more').addEventListener('click', function () { if (current) loadOfferHistory(current.id, historyPage + 1); });
         var tabButtons = document.querySelectorAll('#cand-panel [data-tab]');
         function showTab(name) {
             tabButtons.forEach(function (b) {
